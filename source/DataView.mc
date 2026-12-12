@@ -25,7 +25,7 @@ class DataView extends WatchUi.View {
         _s = {
             :timer => str(Rez.Strings.LabelTimer),
             :resp => str(Rez.Strings.LabelRespRate),
-            :hr => str(Rez.Strings.LabelHr),
+            :hr => str(Rez.Strings.LabelHeartRate),
             :stress => str(Rez.Strings.LabelStress),
             :lapTime => str(Rez.Strings.LabelLapTime),
             :totalTime => str(Rez.Strings.LabelTotalTime),
@@ -141,8 +141,15 @@ class DataView extends WatchUi.View {
     }
 
     // ------------------------------------------------------------------
-    // Data screen (4 fields): Timer on top, Resp Rate in the middle,
-    // HR | Stress at the bottom.
+    // Data screen: the built-in 4-field layout, measured from the Cardio
+    // profile on a 280 x 280 screen (fractions of the screen height):
+    //
+    //            RESP RATE            top field (under the start banner)
+    //   ----------------------------  line at 0.355
+    //       TIMER    |   STRESS       labels 0.414, values centered 0.53
+    //   ----------------------------  line at 0.643
+    //          HEART RATE             label 0.679
+    //              NN                 value centered 0.85
     // ------------------------------------------------------------------
 
     private function drawDataScreen(dc as Graphics.Dc, m as ActivityModel) as Void {
@@ -151,47 +158,68 @@ class DataView extends WatchUi.View {
         var cx = w / 2;
         var text = COLOR_TEXT;
 
-        // While stopped, the top label reads STOPPED and the timer flashes,
-        // as on the built-in activities.
-        var paused = m.state == STATE_PAUSED;
-        var topLabel = paused ? label(:stopped) : label(:timer);
-        var topLabelColor = paused ? Graphics.COLOR_RED : text;
-        var topValue = DrawUtil.formatDuration(m.timerMs());
-        if (paused && DrawUtil.phase(1000, 2) == 1) {
-            topValue = "";
-        }
+        var y1 = (h * 0.355).toNumber();
+        var y2 = (h * 0.643).toNumber();
 
-        var y1 = (h * 0.34).toNumber();
-        var y2 = (h * 0.66).toNumber();
-        var botBandBottom = (h * 0.85).toNumber();
-
-        // Separator lines (2 px, as on the built-in screen)
+        // Separator lines (2 px): two across, one between the middle fields
         dc.setColor(COLOR_SEPARATOR, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(2);
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, y2, w, y2);
-        dc.drawLine(cx, y2, cx, botBandBottom);
+        dc.drawLine(cx, y1, cx, y2);
         dc.setPenWidth(1);
 
-        // Top: timer
-        var topBandTop = (h * 0.15).toNumber();
-        DrawUtil.drawField(dc, cx, topLabel, (h * 0.1).toNumber(), topValue,
-            [topBandTop, y1 - 2], DrawUtil.widthAt(dc, topBandTop) - 12, topLabelColor, text);
+        // Top: respiration rate
+        var topTop = (h * 0.13).toNumber();
+        DrawUtil.drawField(dc, cx, label(:resp), (h * 0.09).toNumber(),
+            DrawUtil.formatRate(m.respRate), [topTop, y1 - 2],
+            DrawUtil.widthAt(dc, topTop) - 16, text, text);
 
-        // Middle: respiration rate
-        DrawUtil.drawField(dc, cx, label(:resp), y1 + (h * 0.05).toNumber(),
-            DrawUtil.formatRate(m.respRate), [y1 + (h * 0.09).toNumber(), y2 - 2],
-            DrawUtil.widthAt(dc, y1) - 20, text, text);
+        // Middle left: timer. While stopped the label reads STOPPED and the
+        // value flashes, as on the built-in activities.
+        var halfW = DrawUtil.widthAt(dc, y1) / 2;
+        var midLabelY = (h * 0.414).toNumber();
+        var midBand = [(h * 0.455).toNumber(), (h * 0.61).toNumber()];
+        var leftX = cx - halfW / 2 - 1;
+        var paused = m.state == STATE_PAUSED;
+        DrawUtil.drawField(dc, leftX, paused ? label(:stopped) : label(:timer), midLabelY,
+            "", midBand, halfW - 8, paused ? Graphics.COLOR_RED : text, text);
+        if (!(paused && DrawUtil.phase(1000, 2) == 1)) {
+            drawTimer(dc, m, leftX, midBand, halfW - 8);
+        }
 
-        // Bottom: heart rate | stress (value first, label underneath)
-        var botLabelY = (h * 0.9).toNumber();
-        var botHalfW = DrawUtil.widthAt(dc, botBandBottom) / 2;
+        // Middle right: stress
+        DrawUtil.drawField(dc, cx + halfW / 2 + 1, label(:stress), midLabelY,
+            DrawUtil.formatNumber(m.stressScore), midBand, halfW - 8, text, text);
+
+        // Bottom: heart rate, label above a large value
+        var botTop = (h * 0.72).toNumber();
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : "--";
-        DrawUtil.drawField(dc, cx - botHalfW / 2 - 2, label(:hr), botLabelY, hrText,
-            [y2 + 2, botBandBottom], botHalfW - 8, text, text);
-        var stress = m.stressScore;
-        DrawUtil.drawField(dc, cx + botHalfW / 2 + 2, label(:stress), botLabelY,
-            DrawUtil.formatNumber(stress), [y2 + 2, botBandBottom], botHalfW - 8, text, text);
+        DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
+            [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - 8, text, text);
+    }
+
+    //! Timer value like the built-in field: "0:00" with the hundredths as a
+    //! small superscript. The hundredths are shown only while the timer is
+    //! not running, because the screen redraws once a second.
+    private function drawTimer(dc as Graphics.Dc, m as ActivityModel, cx as Number,
+            band as Array<Number>, maxW as Number) as Void {
+        var ms = m.timerMs();
+        var main = DrawUtil.formatDuration(ms);
+        var sup = (m.state != STATE_RECORDING && ms < 3600000) ? ((ms % 1000) / 10).format("%02d") : "";
+        var supFont = Graphics.FONT_XTINY;
+        var supW = sup.length() > 0 ? dc.getTextWidthInPixels(sup, supFont) + 1 : 0;
+        var top = band[0];
+        var bottom = band[1];
+        var font = DrawUtil.fitFont(dc, main, maxW - supW, bottom - top);
+        var mainW = dc.getTextWidthInPixels(main, font);
+        var cy = (top + bottom) / 2;
+        var left = cx - (mainW + supW) / 2;
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left, cy, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (supW > 0) {
+            dc.drawText(left + mainW + 1, top, supFont, sup, Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
     // ------------------------------------------------------------------

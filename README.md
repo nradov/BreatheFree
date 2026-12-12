@@ -9,7 +9,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 ## Features
 
 - Data screens styled like the built-in Cardio profile: white background, black labels and values, orange separator lines, small upper-case labels.
-- **One data screen:** Timer · Resp Rate · HR · Stress. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+), colored by Garmin's rest/low/medium/high bands, and shows `--` on watches without it.
+- **One data screen** in the built-in 4-field layout: Resp Rate on top, Timer | Stress in the middle, Heart Rate at the bottom. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+) and shows `--` on watches without it. Before start and while stopped the timer shows hundredths as a small superscript, like the built-in Timer field.
 - **Laps:** BACK/LAP records a new lap. As on the built-in profiles, a lap banner shows the lap number with the last lap time and the total time, along with a tone and vibration.
 - **Stop menu:** Resume / Save / Discard, like the built-in apps. Discard asks for confirmation.
 - **Summary** after saving: time, avg resp rate, avg/max HR and laps.
