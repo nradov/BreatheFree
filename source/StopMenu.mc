@@ -9,7 +9,8 @@ import Toybox.WatchUi;
 //!   - black header across the top half, white list below
 //!   - focused item 20.7% of the height, large bold text, centered at 60%
 //!   - full-width 2 px black divider under each item
-//!   - next item in smaller text (20 px capitals; FONT_SMALL is the
+//!   - next item in smaller text, filling the rest of the screen so only
+//!     two items show at a time (20 px capitals; FONT_SMALL is the
 //!     closest system font)
 //!   - small down arrow (5.7% wide) at 93% of the height, always shown
 //!     (the list wraps), even on the last item
@@ -21,7 +22,10 @@ class ActivityMenu extends WatchUi.CustomMenu {
 
     function initialize(title as WatchUi.Drawable, ring as Boolean) {
         var h = System.getDeviceSettings().screenHeight;
-        CustomMenu.initialize((h * 0.18).toNumber(), Graphics.COLOR_WHITE, {
+        // Unselected items are half the screen tall so the one after the
+        // selected item fills the rest of the screen and only two items
+        // are ever visible, as on the built-in menu.
+        CustomMenu.initialize(h / 2, Graphics.COLOR_WHITE, {
             :title => title,
             :focusItemHeight => (h * 0.207).toNumber(),
             :titleItemHeight => h / 2,  // CIQ 4.0+; older devices use their default
@@ -82,7 +86,12 @@ class ActivityMenuItem extends WatchUi.CustomMenuItem {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
         dc.fillRectangle(0, 0, w, ih);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, ih / 2, focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL, _label,
+        // Selected item: text centered in the item. Others: text centered
+        // 18.5 px (of 280) below the item's top, as measured on the
+        // built-in menu (item top row 200, text rows 209-228).
+        var textY = focused ? ih / 2
+            : (System.getDeviceSettings().screenHeight * 18.5 / 280.0 + 0.5).toNumber();
+        dc.drawText(w / 2, textY, focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL, _label,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         // Divider under every item, including the last one.
         dc.setPenWidth(2);
