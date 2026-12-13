@@ -63,12 +63,21 @@ def stop_simulator(sim):
     time.sleep(1)
 
 
-def display_box(white, black):
-    """Bounding box of the pixels that differ between the two calibration
-    frames: the watch display inside the simulator window."""
+def display_mask(white, black):
+    """The pixels that differ between the two calibration frames: the watch
+    display inside the simulator window (round, square or semi-octagonal)."""
     diff = ImageChops.difference(Image.open(white).convert("RGB"), Image.open(black).convert("RGB"))
-    mask = diff.convert("L").point(lambda v: 255 if v > 60 else 0)
-    return mask.getbbox()
+    return diff.convert("L").point(lambda v: 255 if v > 60 else 0)
+
+
+def screen_image(path, mask, box, w, h):
+    """The display only: cropped, outside the display painted black, at the
+    watch's native resolution."""
+    img = Image.open(path).convert("RGB")
+    img = Image.composite(img, Image.new("RGB", img.size, "black"), mask).crop(box)
+    if img.size != (w, h):
+        img = img.resize((w, h), Image.NEAREST)
+    return img
 
 
 def run_device(device, key, sdk_bin):
@@ -135,7 +144,8 @@ def run_device(device, key, sdk_bin):
         return status + " (no calibration frames)", []
     white = [s for s in shots if s[0] == "calib-white"][0]
     black = [s for s in shots if s[0] == "calib-black"][0]
-    box = display_box(white[3], black[3])
+    mask = display_mask(white[3], black[3])
+    box = mask.getbbox()
     if box is None:
         return status + " (display not found)", []
     w, h = white[1], white[2]
@@ -150,9 +160,7 @@ def run_device(device, key, sdk_bin):
         if name.startswith("calib"):
             continue
         if name.startswith("font-"):
-            img = Image.open(path).convert("L").crop(box)
-            if img.size != (w, h):
-                img = img.resize((w, h), Image.NEAREST)
+            img = screen_image(path, mask, box, w, h).convert("L")
             ink = img.point(lambda v: 255 if v > 128 else 0).getbbox()
             m = metrics.get(name, ["?", "?", "?"])
             if ink:
@@ -162,9 +170,7 @@ def run_device(device, key, sdk_bin):
             else:
                 font_rows.append([name, *m, "-", "-", "-"])
             continue
-        img = Image.open(path).convert("RGB").crop(box)
-        if img.size != (w, h):
-            img = img.resize((w, h), Image.NEAREST)
+        img = screen_image(path, mask, box, w, h)
         target = dev_out / (name + ".png")
         img.save(target)
         saved.append(target)
