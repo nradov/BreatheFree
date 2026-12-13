@@ -178,6 +178,9 @@ class ActivityModel {
 
     //! The watch's own respiration estimate from
     //! Toybox.ActivityMonitor.Info.respirationRate (API 3.3.0+), if present.
+    //! Respiration rate from ActivityMonitor.Info.respirationRate. Reported
+    //! to read 4-5 brpm during Breathing-type activities:
+    //! https://forums.garmin.com/developer/connect-iq/i/bug-reports/respiration-rate-returning-too-low-values-for-breathing-activity-when-using-connect-iq-api
     private function watchRespRate() as Float or Null {
         if (ActivityMonitor.Info has :respirationRate) {
             var rate = ActivityMonitor.getInfo().respirationRate;

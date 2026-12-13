@@ -29,6 +29,10 @@ module Layout {
     // Subscreen: the small round window in the top-right corner of the
     // Instinct 2 / 3 Solar / E. Content is kept out of it and the data
     // screens show heart rate in it, like the built-in activities.
+    // WatchUi.getSubscreen() gives its bounding box (null without one);
+    // usage from the Connect IQ forum:
+    // https://forums.garmin.com/developer/connect-iq/f/discussion/285608/targeting-the-instinct-2-series
+    // https://forums.garmin.com/developer/connect-iq/f/discussion/408254/instinct-2-sub-screen
     // ------------------------------------------------------------------
 
     var _sub as Array<Number> or Null = null;

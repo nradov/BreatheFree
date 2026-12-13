@@ -25,7 +25,10 @@ module Theme {
     //! setting changes).
     function refresh() as Void {
         var settings = System.getDeviceSettings();
-        // AMOLED displays are the ones that need burn-in protection.
+        // AMOLED displays are the ones that need burn-in protection. (It
+        // has been reported true on a non-AMOLED fēnix 5X beta firmware,
+        // since fixed; the Background Color setting overrides it anyway:
+        // https://forums.garmin.com/developer/connect-iq/i/bug-reports/requiresburninprotection-returns-true-on-fenix-5x-14-72-beta )
         amoled = (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
         mono = (System has :SCREEN_SHAPE_SEMI_OCTAGON)
             && settings.screenShape == System.SCREEN_SHAPE_SEMI_OCTAGON;
@@ -48,6 +51,9 @@ module Theme {
 
     //! Whether the device has an UP button. Touch watches without one
     //! (Venu, vivoactive) reach activity options by swiping instead.
+    //! Known issue: a Venu 2S reported UP/DOWN on the device (correct in
+    //! the simulator); holding MENU still opens options there:
+    //! https://forums.garmin.com/developer/connect-iq/i/bug-reports/devicesettings-inputbuttons-incorrect-on-venu2s-device
     function hasUpButton() as Boolean {
         var settings = System.getDeviceSettings();
         if (settings has :inputButtons) {
@@ -59,7 +65,10 @@ module Theme {
     //! Black-and-white displays. Connect IQ doesn't report the number of
     //! display colours, so this goes by the screen shape: the
     //! semi-octagonal screens (Instinct 2 / 3 Solar / E) are all
-    //! black-and-white memory-in-pixel displays. Colours there map to black
+    //! black-and-white memory-in-pixel displays (semi-octagon as an
+    //! Instinct indicator, as suggested on the Connect IQ forum:
+    //! https://forums.garmin.com/developer/connect-iq/f/discussion/285608/targeting-the-instinct-2-series ).
+    //! Colours there map to black
     //! or white, so accents (orange lines, green battery, red ring...) use
     //! the text colour.
     function isMono() as Boolean {

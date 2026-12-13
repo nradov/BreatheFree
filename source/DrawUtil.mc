@@ -66,6 +66,18 @@ module DrawUtil {
     // descent there is no padding and the digits are the ascent. Text
     // fonts have real descenders, so their digit (capital) height is
     // estimated as 62% of the font height (Mk2: FONT_LARGE digits 25.6 px).
+    //
+    // Sources (forum posts, not Garmin documentation):
+    // - padding around number-font digits on newer watches, none on the
+    //   fēnix 5 / 935 / 945 generation:
+    //   https://forums.garmin.com/developer/connect-iq/f/discussion/211610/font-height
+    //   https://forums.garmin.com/developer/connect-iq/f/discussion/207742/heights-of-system-number-fonts-are-way-out
+    // - "descent 0 -> digit height = ascent", and heights derived from
+    //   ascent and descent otherwise:
+    //   https://forums.garmin.com/developer/connect-iq/f/discussion/318635/function-returning-approx-true-height-for-build-in-number-fonts
+    // Garmin's device reference names fonts by digit size (e.g. Descent
+    // Mk3 43mm FONT_NUMBER_MEDIUM: height 100, ..._NUMBER_51):
+    //   https://developer.garmin.com/connect-iq/device-reference/descentmk343mm
     const TEXT_DIGIT_RATIO = 0.62;
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
