@@ -63,8 +63,21 @@ module DrawUtil {
     // Descent Mk3 43mm: height 100, BIONIC_..._NUMBER_51, so digits are
     // about 51% of the font height; text-font digits about 62% (Descent
     // Mk2 simulator: FONT_LARGE digits 25.6 px).
-    const NUMBER_DIGIT_RATIO = 0.51;
+    // Older watches (fēnix 5 Plus series, Forerunner 945) have number fonts
+    // without that padding: digits fill about 75% of the height. Chosen at
+    // build time with the "paddedfonts" / "tightfonts" annotations in
+    // monkey.jungle.
     const TEXT_DIGIT_RATIO = 0.62;
+
+    (:paddedfonts)
+    function numberDigitRatio() as Float {
+        return 0.51;
+    }
+
+    (:tightfonts)
+    function numberDigitRatio() as Float {
+        return 0.75;
+    }
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
         return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
@@ -73,7 +86,7 @@ module DrawUtil {
 
     //! Estimated height in pixels of a digit drawn in font.
     function digitHeight(dc as Graphics.Dc, font as Graphics.FontDefinition) as Number {
-        var ratio = isNumberFont(font) ? NUMBER_DIGIT_RATIO : TEXT_DIGIT_RATIO;
+        var ratio = isNumberFont(font) ? numberDigitRatio() : TEXT_DIGIT_RATIO;
         return (dc.getFontHeight(font) * ratio + 0.5).toNumber();
     }
 
