@@ -44,10 +44,6 @@ class MenuScreen extends WatchUi.View {
         return _ids[_focus];
     }
 
-    //! Scale a row or column measured on the 280 px built-in screen.
-    private function px(size as Number, value as Float or Number) as Number {
-        return (size * value / 280.0 + 0.5).toNumber();
-    }
 
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
@@ -59,25 +55,25 @@ class MenuScreen extends WatchUi.View {
         dc.clear();
 
         // Header
-        var headerH = px(h, 140);
+        var headerH = Layout.scale(h, 140);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.fillRectangle(0, 0, w, headerH);
         _header.draw(dc, headerH);
 
         // Selected item and the divider under it
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, px(h, 168.5), Graphics.FONT_LARGE, _labels[_focus], justify);
-        dc.fillRectangle(0, px(h, 198), w, px(h, 2));
+        dc.drawText(cx, Layout.scale(h, 168.5), Graphics.FONT_LARGE, _labels[_focus], justify);
+        dc.fillRectangle(0, Layout.scale(h, 198), w, Layout.scale(h, 2));
 
         // Next item (none after the last one)
         if (_focus < _ids.size() - 1) {
-            dc.drawText(cx, px(h, 218.5), Graphics.FONT_SMALL, _labels[_focus + 1], justify);
+            dc.drawText(cx, Layout.scale(h, 218.5), Graphics.FONT_SMALL, _labels[_focus + 1], justify);
         }
 
         // Down arrow, always shown
-        var top = px(h, 260);
-        var half = px(w, 8);
-        dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + px(h, 8)]]);
+        var top = Layout.scale(h, 260);
+        var half = Layout.scale(w, 8);
+        dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + Layout.scale(h, 8)]]);
 
         if (_ring) {
             DrawUtil.drawStopRing(dc);

@@ -81,7 +81,8 @@ source/
   SettingsMenu.mc            on-watch settings
   SummaryView.mc             post-save summary pages and summary menu
   SummaryDetails.mc          All Stats, Training Effect, Heart Rate and Laps screens
-  DrawUtil.mc                layout and formatting helpers
+  Layout.mc                  scales positions measured on the 280 px reference screen to the actual screen
+  DrawUtil.mc                drawing and formatting helpers
 ```
 
 ## Contributing

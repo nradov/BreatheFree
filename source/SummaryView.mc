@@ -3,11 +3,6 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Scale a position measured on the 280 x 280 built-in screens.
-function sx(size as Number, value as Float or Number) as Number {
-    return (size * value / 280.0 + 0.5).toNumber();
-}
-
 //! Post-activity summary: three pages, switched with UP/DOWN, like the
 //! built-in summary. Measured from the built-in Cardio summary on a
 //! 280 x 280 Descent Mk2 (black background, white text):
@@ -89,12 +84,12 @@ class SummaryView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        drawActivityIcon(dc, sx(w, 142), sx(h, 36.5), sx(h, 40));
-        bigValue(dc, cx, sx(h, 76), sx(h, 128), sx(w, 210),
+        drawActivityIcon(dc, Layout.scale(w, 142), Layout.scale(h, 36.5), Layout.scale(h, 40));
+        bigValue(dc, cx, Layout.scale(h, 76), Layout.scale(h, 128), Layout.scale(w, 210),
             DrawUtil.formatDurationTenths(s[:timeMs] as Number));
-        center(dc, cx, sx(h, 156), Graphics.FONT_SMALL,
+        center(dc, cx, Layout.scale(h, 156), Graphics.FONT_SMALL,
             DrawUtil.formatNumber(s[:avgHr] as Number or Null) + " " + str(Rez.Strings.UnitBpm), Graphics.COLOR_WHITE);
-        center(dc, cx, sx(h, 191.5), Graphics.FONT_SMALL,
+        center(dc, cx, Layout.scale(h, 191.5), Graphics.FONT_SMALL,
             DrawUtil.formatNumber(s[:calories] as Number or Null) + " " + str(Rez.Strings.UnitCalories), Graphics.COLOR_WHITE);
     }
 
@@ -102,29 +97,29 @@ class SummaryView extends WatchUi.View {
     private function drawTrainingEffectPage(dc as Graphics.Dc, s as Dictionary) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var left = sx(w, 81);
-        var right = sx(w, 199);
-        center(dc, w / 2, sx(h, 69), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), Graphics.COLOR_WHITE);
-        bigValue(dc, left, sx(h, 122), sx(h, 170), sx(w, 100), formatTe(s[:aerobicTe] as Float or Null));
-        bigValue(dc, right, sx(h, 122), sx(h, 170), sx(w, 100), formatTe(s[:anaerobicTe] as Float or Null));
-        center(dc, left, sx(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), Graphics.COLOR_WHITE);
-        center(dc, right, sx(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAnaerobic), Graphics.COLOR_WHITE);
+        var left = Layout.scale(w, 81);
+        var right = Layout.scale(w, 199);
+        center(dc, w / 2, Layout.scale(h, 69), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), Graphics.COLOR_WHITE);
+        bigValue(dc, left, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:aerobicTe] as Float or Null));
+        bigValue(dc, right, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:anaerobicTe] as Float or Null));
+        center(dc, left, Layout.scale(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), Graphics.COLOR_WHITE);
+        center(dc, right, Layout.scale(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAnaerobic), Graphics.COLOR_WHITE);
     }
 
     // Page 3: respiration, in the layout of the built-in Training Status page
     private function drawRespirationPage(dc as Graphics.Dc, s as Dictionary) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var left = sx(w, 78);
-        var right = sx(w, 200);
-        center(dc, w / 2, sx(h, 76), Graphics.FONT_SMALL, str(Rez.Strings.TitleRespiration), Graphics.COLOR_WHITE);
-        center(dc, w / 2, sx(h, 117.5), Graphics.FONT_LARGE,
+        var left = Layout.scale(w, 78);
+        var right = Layout.scale(w, 200);
+        center(dc, w / 2, Layout.scale(h, 76), Graphics.FONT_SMALL, str(Rez.Strings.TitleRespiration), Graphics.COLOR_WHITE);
+        center(dc, w / 2, Layout.scale(h, 117.5), Graphics.FONT_LARGE,
             DrawUtil.formatRate(s[:avgRate] as Float or Null) + " " + str(Rez.Strings.UnitBrpm), Graphics.COLOR_WHITE);
-        center(dc, left, sx(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMin), Graphics.COLOR_WHITE);
-        center(dc, right, sx(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMax), Graphics.COLOR_WHITE);
-        center(dc, left, sx(h, 194.5), Graphics.FONT_MEDIUM,
+        center(dc, left, Layout.scale(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMin), Graphics.COLOR_WHITE);
+        center(dc, right, Layout.scale(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMax), Graphics.COLOR_WHITE);
+        center(dc, left, Layout.scale(h, 194.5), Graphics.FONT_MEDIUM,
             DrawUtil.formatRateWhole(s[:minRate] as Float or Null), Graphics.COLOR_WHITE);
-        center(dc, right, sx(h, 194.5), Graphics.FONT_MEDIUM,
+        center(dc, right, Layout.scale(h, 194.5), Graphics.FONT_MEDIUM,
             DrawUtil.formatRateWhole(s[:maxRate] as Float or Null), Graphics.COLOR_WHITE);
     }
 
@@ -144,10 +139,10 @@ class SummaryView extends WatchUi.View {
     private function drawPageDots(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var x = sx(w, 8);
-        var r = sx(w, 3.5);
+        var x = Layout.scale(w, 8);
+        var r = Layout.scale(w, 3.5);
         for (var i = 0; i < PAGES; i++) {
-            var y = sx(h, 120 + 20 * i);
+            var y = Layout.scale(h, 120 + 20 * i);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             if (i == page) {
                 dc.fillCircle(x, y, r);
@@ -161,15 +156,15 @@ class SummaryView extends WatchUi.View {
     private function drawStartHint(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var pen = sx(w, 4);
+        var pen = Layout.scale(w, 4);
         dc.setPenWidth(pen);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         if (DrawUtil.isRound()) {
-            dc.drawArc(w / 2, h / 2, sx(w, 135), Graphics.ARC_COUNTER_CLOCKWISE, 20, 40);
+            dc.drawArc(w / 2, h / 2, Layout.scale(w, 135), Graphics.ARC_COUNTER_CLOCKWISE, 20, 40);
         }
         dc.setColor(CHECK_COLOR, Graphics.COLOR_TRANSPARENT);
-        dc.drawLine(sx(w, 229), sx(h, 81), sx(w, 234), sx(h, 87));
-        dc.drawLine(sx(w, 234), sx(h, 87), sx(w, 246), sx(h, 75));
+        dc.drawLine(Layout.scale(w, 229), Layout.scale(h, 81), Layout.scale(w, 234), Layout.scale(h, 87));
+        dc.drawLine(Layout.scale(w, 234), Layout.scale(h, 87), Layout.scale(w, 246), Layout.scale(h, 75));
         dc.setPenWidth(1);
     }
 }
@@ -252,17 +247,17 @@ class SummaryMenuView extends WatchUi.View {
         var h = dc.getHeight();
         _summary.drawPage(dc);
 
-        var panelX = sx(w, 64);
+        var panelX = Layout.scale(w, 64);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(panelX, 0, w - panelX, h);
 
-        var cy = sx(h, 139);
-        var step = sx(h, 47.5);
-        var textX = sx(w, 76);
+        var cy = Layout.scale(h, 139);
+        var step = Layout.scale(h, 47.5);
+        var textX = Layout.scale(w, 76);
 
         // Selection bar
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(sx(w, 67), cy - sx(h, 20), sx(w, 4), sx(h, 40));
+        dc.fillRectangle(Layout.scale(w, 67), cy - Layout.scale(h, 20), Layout.scale(w, 4), Layout.scale(h, 40));
 
         for (var i = 0; i < _ids.size(); i++) {
             var y = cy + (i - _focus) * step;

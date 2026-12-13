@@ -161,7 +161,7 @@ module DrawUtil {
     function drawRing(dc as Graphics.Dc, color as Number) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var pen = (w * 6 / 280.0 + 0.5).toNumber();
+        var pen = Layout.scale(w, 6);
         if (pen < 2) {
             pen = 2;
         }

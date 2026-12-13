@@ -66,8 +66,8 @@ class DataView extends WatchUi.View {
     private function drawFlash(dc as Graphics.Dc, kind as Number) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var side = (w * 80 / 280.0 + 0.5).toNumber();
-        var border = (w * 4 / 280.0 + 0.5).toNumber();
+        var side = Layout.scale(w, 80);
+        var border = Layout.scale(w, 4);
         if (border < 1) {
             border = 1;
         }
@@ -112,7 +112,7 @@ class DataView extends WatchUi.View {
 
         // Banner: rows 0-88 black
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(0, 0, w, px(h, 89));
+        dc.fillRectangle(0, 0, w, Layout.scale(h, 89));
 
         if (DrawUtil.phase(BANNER_MS, 2) == 0) {
             drawBattery(dc, w, h);
@@ -126,17 +126,12 @@ class DataView extends WatchUi.View {
         if (m.hasHeartRate() || DrawUtil.phase(1000, 2) == 0) {
             // drawHeart's shape is 0.875 x size tall and its visual center
             // sits size / 16 below cy.
-            var size = (px(h, 25) / 0.875).toNumber();
-            DrawUtil.drawHeart(dc, cx, px(h, 59) - size / 16, size, Graphics.COLOR_WHITE);
+            var size = (Layout.scale(h, 25) / 0.875).toNumber();
+            DrawUtil.drawHeart(dc, cx, Layout.scale(h, 59) - size / 16, size, Graphics.COLOR_WHITE);
         }
     }
 
     const BANNER_MS = 3000;
-
-    //! Scale a pixel position measured on the 280 px built-in screen.
-    private function px(size as Number, value as Number) as Number {
-        return (size * value / 280.0 + 0.5).toNumber();
-    }
 
     //! Battery line. Built-in: 30 x 15 icon at x 105-134, y 25-39, 1 px
     //! white outline, 1 px black gap, green fill (rows 27-37); 1 x 9 px nub
@@ -146,27 +141,30 @@ class DataView extends WatchUi.View {
         var battery = System.getSystemStats().battery;
         var text = (battery + 0.5).toNumber().format("%d") + "%";
 
-        var left = px(w, 105);
-        var top = px(h, 25);
-        var bw = px(w, 30);
-        var bh = px(h, 15);
-        var nubH = px(h, 9);
-        var nubW = px(w, 1);
+        var left = Layout.scale(w, 105);
+        var top = Layout.scale(h, 25);
+        var bw = Layout.scale(w, 30);
+        var bh = Layout.scale(h, 15);
+        var nubH = Layout.scale(h, 9);
+        var nubW = Layout.scale(w, 1);
         if (nubW < 1) {
             nubW = 1;
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(left, top, bw, bh);
-        dc.fillRectangle(left + bw + 1, top + (bh - nubH) / 2, nubW, nubH);
-        var fill = ((bw - 4) * battery / 100.0 + 0.5).toNumber();
+        var gap = Layout.thickness(w, 1);
+        dc.fillRectangle(left + bw + gap, top + (bh - nubH) / 2, nubW, nubH);
+        // Fill inset by the 1 px outline plus a 1 px gap on each side
+        var inset = 2 * gap;
+        var fill = ((bw - 2 * inset) * battery / 100.0 + 0.5).toNumber();
         if (fill > 0) {
             dc.setColor(battery <= 15 ? Graphics.COLOR_RED : COLOR_BATTERY, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(left + 2, top + 2, fill, bh - 4);
+            dc.fillRectangle(left + inset, top + inset, fill, bh - 2 * inset);
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(w, 147), top + bh / 2, Graphics.FONT_TINY, text,
+        dc.drawText(Layout.scale(w, 147), top + bh / 2, Graphics.FONT_TINY, text,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -177,11 +175,11 @@ class DataView extends WatchUi.View {
         var text = label(:options);
         var font = Graphics.FONT_SMALL;
         var textW = dc.getTextWidthInPixels(text, font);
-        var aw = px(w, 17);
-        var ah = px(h, 8);
-        var gap = px(w, 2);
+        var aw = Layout.scale(w, 17);
+        var ah = Layout.scale(h, 8);
+        var gap = Layout.scale(w, 2);
         var left = cx - (aw + gap + textW) / 2;
-        var capCenter = px(h, 30);  // rows 22-39
+        var capCenter = Layout.scale(h, 30);  // rows 22-39
         var aTop = capCenter - ah / 2;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -213,7 +211,7 @@ class DataView extends WatchUi.View {
 
         // Separator lines (2 px): two across, one between the middle fields
         dc.setColor(COLOR_SEPARATOR, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(Layout.thickness(w, 2));
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, y2, w, y2);
         dc.drawLine(cx, y1, cx, y2);
@@ -221,29 +219,30 @@ class DataView extends WatchUi.View {
 
         // Top: respiration rate. Built-in: label capitals on rows 28-38,
         // value centered on row 70.
-        var topTop = (h * 43 / 280.0).toNumber();
-        DrawUtil.drawField(dc, cx, label(:resp), (h * 33 / 280.0).toNumber(),
-            DrawUtil.formatRateWhole(m.respRate), [topTop, (h * 97 / 280.0).toNumber()],
-            DrawUtil.widthAt(dc, topTop) - 16, text, text);
+        var topTop = Layout.scale(h, 43);
+        DrawUtil.drawField(dc, cx, label(:resp), Layout.scale(h, 33),
+            DrawUtil.formatRateWhole(m.respRate), [topTop, Layout.scale(h, 97)],
+            DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16), text, text);
 
         // Middle left: timer
         var halfW = DrawUtil.widthAt(dc, y1) / 2;
         var midLabelY = (h * 0.414).toNumber();
         var midBand = [(h * 0.455).toNumber(), (h * 0.61).toNumber()];
-        var leftX = cx - halfW / 2 - 1;
-        DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, halfW - 8, text, text);
+        var leftX = cx - halfW / 2;
+        var midW = halfW - Layout.scale(w, 8);
+        DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, midW, text, text);
         DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
-            halfW - 8, COLOR_TEXT);
+            midW, COLOR_TEXT);
 
         // Middle right: stress
-        DrawUtil.drawField(dc, cx + halfW / 2 + 1, label(:stress), midLabelY,
-            DrawUtil.formatNumber(m.stressScore), midBand, halfW - 8, text, text);
+        DrawUtil.drawField(dc, cx + halfW / 2, label(:stress), midLabelY,
+            DrawUtil.formatNumber(m.stressScore), midBand, midW, text, text);
 
         // Bottom: heart rate, label above a large value
         var botTop = (h * 0.72).toNumber();
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
-            [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - 8, text, text);
+            [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - Layout.scale(w, 8), text, text);
 
         // While stopped, the built-in profiles keep the TIMER label and show
         // the red ring around the display instead.
@@ -275,18 +274,18 @@ class DataView extends WatchUi.View {
         var y1 = (h * 0.24).toNumber();
         var mid = (h * 0.58).toNumber();
         dc.setColor(COLOR_SEPARATOR, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(Layout.thickness(w, 2));
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, mid, w, mid);
         dc.setPenWidth(1);
 
         DrawUtil.drawField(dc, cx, label(:lapTime), y1 + (h * 0.05).toNumber(),
             DrawUtil.formatDuration(m.lapAlertTimeMs),
-            [y1 + (h * 0.09).toNumber(), mid - 2], DrawUtil.widthAt(dc, y1) - 20, text, text);
+            [y1 + (h * 0.09).toNumber(), mid - Layout.scale(h, 2)], DrawUtil.widthAt(dc, y1) - Layout.scale(w, 20), text, text);
 
         var bottom = (h * 0.86).toNumber();
         DrawUtil.drawField(dc, cx, label(:totalTime), (h * 0.9).toNumber(),
             DrawUtil.formatDuration(m.lapAlertTotalMs),
-            [mid + 2, bottom], DrawUtil.widthAt(dc, bottom) - 20, text, text);
+            [mid + Layout.scale(h, 2), bottom], DrawUtil.widthAt(dc, bottom) - Layout.scale(w, 20), text, text);
     }
 }

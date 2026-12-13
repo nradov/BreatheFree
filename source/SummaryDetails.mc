@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 
 //! Detail screens opened from the summary menu, matching the built-in
 //! Cardio ones: white background, black text. Positions are measured on
-//! the 280 x 280 Descent Mk2 screen and scaled with sx().
+//! the 280 x 280 Descent Mk2 screen and scaled with Layout.scale().
 module SummaryStyle {
     const TEXT = Graphics.COLOR_BLACK;
     const BG = Graphics.COLOR_WHITE;
@@ -28,15 +28,15 @@ module SummaryStyle {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        var half = $.sx(w, 8);
-        var tall = $.sx(h, 8);
+        var half = Layout.scale(w, 8);
+        var tall = Layout.scale(h, 8);
         dc.setColor(TEXT, Graphics.COLOR_TRANSPARENT);
         if (up) {
-            var top = $.sx(h, 12);
+            var top = Layout.scale(h, 12);
             dc.fillPolygon([[cx - half, top + tall], [cx + half, top + tall], [cx, top]]);
         }
         if (down) {
-            var top = $.sx(h, 260);
+            var top = Layout.scale(h, 260);
             dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + tall]]);
         }
     }
@@ -159,14 +159,14 @@ class AllStatsView extends WatchUi.View {
         var count = _page == 0 ? 4 : 5;
         var y0 = _page == 0 ? 101.5 : 66.0;
         if (_page == 0) {
-            SummaryStyle.text(dc, w / 2, sx(h, 58), Graphics.FONT_MEDIUM, _title, Graphics.TEXT_JUSTIFY_CENTER);
-            dc.fillRectangle(0, sx(h, 77), w, sx(h, 2));
+            SummaryStyle.text(dc, w / 2, Layout.scale(h, 58), Graphics.FONT_MEDIUM, _title, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.fillRectangle(0, Layout.scale(h, 77), w, Layout.scale(h, 2));
         }
         for (var i = 0; i < count && first + i < _rows.size(); i++) {
             var row = _rows[first + i];
-            var y = sx(h, y0 + 35 * i);
-            SummaryStyle.text(dc, sx(w, 138), y, Graphics.FONT_SMALL, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
-            SummaryStyle.text(dc, sx(w, 152), y, Graphics.FONT_SMALL, row[1], Graphics.TEXT_JUSTIFY_LEFT);
+            var y = Layout.scale(h, y0 + 35 * i);
+            SummaryStyle.text(dc, Layout.scale(w, 138), y, Graphics.FONT_SMALL, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
+            SummaryStyle.text(dc, Layout.scale(w, 152), y, Graphics.FONT_SMALL, row[1], Graphics.TEXT_JUSTIFY_LEFT);
         }
         SummaryStyle.arrows(dc, _page > 0, _page < lastPage());
     }
@@ -206,24 +206,24 @@ class TrainingEffectView extends WatchUi.View {
         var anaerobic = s[:anaerobicTe] as Float or Null;
 
         if (_page == 0) {
-            SummaryStyle.text(dc, cx, sx(h, 57), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), center);
-            bigValue(dc, sx(w, 81.5), sx(h, 110), sx(h, 158), sx(w, 100), SummaryStyle.formatTe(aerobic));
-            bigValue(dc, sx(w, 198.5), sx(h, 110), sx(h, 158), sx(w, 100), SummaryStyle.formatTe(anaerobic));
-            SummaryStyle.text(dc, sx(w, 81.5), sx(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), center);
-            SummaryStyle.text(dc, sx(w, 198.5), sx(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAnaerobic), center);
+            SummaryStyle.text(dc, cx, Layout.scale(h, 57), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), center);
+            bigValue(dc, Layout.scale(w, 81.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(aerobic));
+            bigValue(dc, Layout.scale(w, 198.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(anaerobic));
+            SummaryStyle.text(dc, Layout.scale(w, 81.5), Layout.scale(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), center);
+            SummaryStyle.text(dc, Layout.scale(w, 198.5), Layout.scale(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAnaerobic), center);
         } else {
             var isAerobic = _page == 1;
             var value = isAerobic ? aerobic : anaerobic;
-            SummaryStyle.text(dc, cx, sx(h, 58), Graphics.FONT_MEDIUM,
+            SummaryStyle.text(dc, cx, Layout.scale(h, 58), Graphics.FONT_MEDIUM,
                 str(isAerobic ? Rez.Strings.TitleAerobic : Rez.Strings.TitleAnaerobic), center);
-            bigValue(dc, cx, sx(h, 86), sx(h, 134), sx(w, 160), SummaryStyle.formatTe(value));
+            bigValue(dc, cx, Layout.scale(h, 86), Layout.scale(h, 134), Layout.scale(w, 160), SummaryStyle.formatTe(value));
             var lines = benefit(value, isAerobic);
-            SummaryStyle.text(dc, cx, sx(h, 184), Graphics.FONT_MEDIUM, lines[0], center);
-            SummaryStyle.text(dc, cx, sx(h, 218), Graphics.FONT_MEDIUM, lines[1], center);
+            SummaryStyle.text(dc, cx, Layout.scale(h, 184), Graphics.FONT_MEDIUM, lines[0], center);
+            SummaryStyle.text(dc, cx, Layout.scale(h, 218), Graphics.FONT_MEDIUM, lines[1], center);
             if (DrawUtil.isRound()) {
                 dc.setColor(SummaryStyle.GAUGE_GREY, Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(sx(w, 7));
-                dc.drawArc(w / 2, h / 2, sx(w, 137.5) - sx(w, 3.5), Graphics.ARC_COUNTER_CLOCKWISE, 172, 209);
+                dc.setPenWidth(Layout.scale(w, 7));
+                dc.drawArc(w / 2, h / 2, Layout.scale(w, 137.5) - Layout.scale(w, 3.5), Graphics.ARC_COUNTER_CLOCKWISE, 172, 209);
                 dc.setPenWidth(1);
             }
         }
@@ -285,12 +285,12 @@ class HeartRateZonesView extends WatchUi.View {
         var text = DrawUtil.formatNumber(s[:avgHr] as Number or Null) + " "
             + (WatchUi.loadResource(Rez.Strings.UnitBpm) as String);
         var font = Graphics.FONT_SMALL;
-        var heart = sx(h, 22);
+        var heart = Layout.scale(h, 22);
         var textW = dc.getTextWidthInPixels(text, font);
-        var left = w / 2 - (heart + sx(w, 9) + textW) / 2;
-        var y = sx(h, 45);
+        var left = w / 2 - (heart + Layout.scale(w, 9) + textW) / 2;
+        var y = Layout.scale(h, 45);
         DrawUtil.drawHeart(dc, left + heart / 2, y - heart / 16, heart, Graphics.COLOR_RED);
-        SummaryStyle.text(dc, left + heart + sx(w, 9), y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+        SummaryStyle.text(dc, left + heart + Layout.scale(w, 9), y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
 
         // Zone rows
         var colors = [Graphics.COLOR_RED, Graphics.COLOR_ORANGE, Graphics.COLOR_GREEN,
@@ -309,12 +309,12 @@ class HeartRateZonesView extends WatchUi.View {
                 widest = tw;
             }
         }
-        var textRight = sx(w, 46) + widest;
-        var lineX = textRight + sx(w, 7);
-        var barX = lineX + sx(w, 2);
-        var barMax = sx(w, 255) - barX;
+        var textRight = Layout.scale(w, 46) + widest;
+        var lineX = textRight + Layout.scale(w, 7);
+        var barX = lineX + Layout.scale(w, 2);
+        var barMax = Layout.scale(w, 255) - barX;
         for (var i = 0; i < 5; i++) {
-            var rowY = sx(h, 92 + 33 * i);
+            var rowY = Layout.scale(h, 92 + 33 * i);
             var secs = m.zoneSecs[4 - i];
             SummaryStyle.text(dc, textRight, rowY, Graphics.FONT_SMALL, labels[i] as String,
                 Graphics.TEXT_JUSTIFY_RIGHT);
@@ -324,11 +324,11 @@ class HeartRateZonesView extends WatchUi.View {
                     len = 2;
                 }
                 dc.setColor(colors[i] as Graphics.ColorType, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(barX, rowY - sx(h, 12.5), len, sx(h, 25));
+                dc.fillRectangle(barX, rowY - Layout.scale(h, 12.5), len, Layout.scale(h, 25));
             }
         }
         dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(lineX, sx(h, 76), 1, sx(h, 168));
+        dc.fillRectangle(lineX, Layout.scale(h, 76), Layout.thickness(w, 1), Layout.scale(h, 168));
     }
 }
 
@@ -371,25 +371,25 @@ class LapsView extends WatchUi.View {
         var h = dc.getHeight();
         SummaryStyle.clear(dc);
 
-        drawStopwatch(dc, sx(w, 121.5), sx(h, 38.5), sx(h, 18));
-        var heart = sx(h, 17);
-        DrawUtil.drawHeart(dc, sx(w, 205.5), sx(h, 38) - heart / 16, heart, Graphics.COLOR_RED);
+        drawStopwatch(dc, Layout.scale(w, 121.5), Layout.scale(h, 38.5), Layout.scale(h, 18));
+        var heart = Layout.scale(h, 17);
+        DrawUtil.drawHeart(dc, Layout.scale(w, 205.5), Layout.scale(h, 38) - heart / 16, heart, Graphics.COLOR_RED);
 
         var laps = getModel().laps;
         for (var i = 0; i < VISIBLE && _top + i < laps.size(); i++) {
             var lap = laps[_top + i];
-            var y = sx(h, 71.5 + 29 * i);
+            var y = Layout.scale(h, 71.5 + 29 * i);
             if (_top + i == _selected) {
                 dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
-                dc.setPenWidth(2);
-                dc.drawRoundedRectangle(sx(w, 28), y - sx(h, 13.5), sx(w, 224), sx(h, 28), sx(h, 13));
+                dc.setPenWidth(Layout.thickness(w, 2));
+                dc.drawRoundedRectangle(Layout.scale(w, 28), y - Layout.scale(h, 13.5), Layout.scale(w, 224), Layout.scale(h, 28), Layout.scale(h, 13));
                 dc.setPenWidth(1);
             }
-            SummaryStyle.text(dc, sx(w, 72), y, Graphics.FONT_SMALL,
+            SummaryStyle.text(dc, Layout.scale(w, 72), y, Graphics.FONT_SMALL,
                 (lap[0] as Number).format("%d"), Graphics.TEXT_JUSTIFY_RIGHT);
-            SummaryStyle.text(dc, sx(w, 131.5), y, Graphics.FONT_SMALL,
+            SummaryStyle.text(dc, Layout.scale(w, 131.5), y, Graphics.FONT_SMALL,
                 DrawUtil.formatDurationTenths(lap[1] as Number), Graphics.TEXT_JUSTIFY_CENTER);
-            SummaryStyle.text(dc, sx(w, 228), y, Graphics.FONT_SMALL,
+            SummaryStyle.text(dc, Layout.scale(w, 228), y, Graphics.FONT_SMALL,
                 DrawUtil.formatNumber(lap[3] as Number or Null), Graphics.TEXT_JUSTIFY_RIGHT);
         }
         SummaryStyle.arrows(dc, _top > 0, _top + VISIBLE < laps.size());
@@ -422,7 +422,7 @@ class LapsView extends WatchUi.View {
     private function drawStopwatch(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {
         var r = size * 7 / 16;
         dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
+        dc.setPenWidth(size / 9 < 1 ? 1 : size / 9);
         dc.drawCircle(cx, cy + size / 16, r);
         dc.drawLine(cx, cy + size / 16, cx + r / 2, cy - r / 3);
         dc.setPenWidth(1);
