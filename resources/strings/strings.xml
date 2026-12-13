@@ -55,6 +55,7 @@
 
     <!-- Summary detail screens -->
     <string id="TitleToday">Today</string>
+    <string id="StatLapTitle">Lap</string>
     <string id="StatTime">Time:</string>
     <string id="StatCalories">Calories:</string>
     <string id="StatAvgHr">Avg. HR:</string>

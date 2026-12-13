@@ -74,7 +74,11 @@ class DetailDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    //! START on the Laps list opens the selected lap's summary.
     function onSelect() as Boolean {
+        if (_view instanceof LapsView) {
+            (_view as LapsView).openSelected();
+        }
         return true;
     }
 
@@ -82,6 +86,17 @@ class DetailDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
     }
+}
+
+//! "Today" plus the start time, as on the built-in All Stats screen.
+function allStatsTitle() as String {
+    var title = WatchUi.loadResource(Rez.Strings.TitleToday) as String;
+    var start = getModel().startMoment;
+    if (start != null) {
+        var t = Gregorian.info(start, Time.FORMAT_SHORT);
+        title += " " + (t.hour as Number).format("%02d") + (t.min as Number).format("%02d");
+    }
+    return title;
 }
 
 //! All Stats. Built-in: title "Today 2201" (start time) with capitals
@@ -94,24 +109,32 @@ class AllStatsView extends WatchUi.View {
     private var _rows as Array<Array<String>>;
     private var _page as Number = 0;
 
-    function initialize(rows as Array<Array<String>>) {
+    //! title: "Today 2201" for All Stats (see allStatsTitle()), "Lap 2" for a
+    //! lap summary.
+    function initialize(title as String, rows as Array<Array<String>>) {
         View.initialize();
         _rows = rows;
-        _title = WatchUi.loadResource(Rez.Strings.TitleToday) as String;
-        var start = getModel().startMoment;
-        if (start != null) {
-            var t = Gregorian.info(start, Time.FORMAT_SHORT);
-            _title += " " + (t.hour as Number).format("%02d") + (t.min as Number).format("%02d");
-        }
+        _title = title;
     }
 
+    //! Later pages scroll by four rows but never past the last five rows
+    //! (a five-row lap summary's second page starts again at Time, as on
+    //! the built-in screen).
     private function pageStart(page as Number) as Number {
-        return page == 0 ? 0 : 3 + (page - 1) * 4;
+        if (page == 0) {
+            return 0;
+        }
+        var start = 3 + (page - 1) * 4;
+        var last = _rows.size() - 5;
+        if (start > last) {
+            start = last;
+        }
+        return start < 0 ? 0 : start;
     }
 
     private function lastPage() as Number {
         var page = 0;
-        while (pageStart(page) + (page == 0 ? 4 : 5) < _rows.size()) {
+        while (pageStart(page) + (page == 0 ? 4 : 5) < _rows.size() && page < 50) {
             page += 1;
         }
         return page;
@@ -369,6 +392,30 @@ class LapsView extends WatchUi.View {
                 DrawUtil.formatNumber(lap[3] as Number or Null), Graphics.TEXT_JUSTIFY_RIGHT);
         }
         SummaryStyle.arrows(dc, _top > 0, _top + VISIBLE < laps.size());
+    }
+
+    //! Lap summary in the All Stats layout: "Lap 2" with Time, Calories,
+    //! Avg. HR, Max. HR and Avg. Resp. BACK returns to this list.
+    function openSelected() as Void {
+        var laps = getModel().laps;
+        if (_selected >= laps.size()) {
+            return;
+        }
+        var lap = laps[_selected];
+        var bpm = " " + str(Rez.Strings.UnitBpm);
+        var rows = [
+            [str(Rez.Strings.StatTime), SummaryStyle.formatHundredths(lap[1] as Number)],
+            [str(Rez.Strings.StatCalories), DrawUtil.formatNumber(lap[5] as Number or Null) + " " + str(Rez.Strings.UnitCalories)],
+            [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(lap[3] as Number or Null) + bpm],
+            [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(lap[4] as Number or Null) + bpm],
+            [str(Rez.Strings.StatAvgResp), DrawUtil.formatRate(lap[2] as Float or Null) + " " + str(Rez.Strings.UnitBrpm)]
+        ] as Array<Array<String>>;
+        var view = new AllStatsView(str(Rez.Strings.StatLapTitle) + " " + (lap[0] as Number).format("%d"), rows);
+        WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
+    }
+
+    private function str(id as ResourceId) as String {
+        return WatchUi.loadResource(id) as String;
     }
 
     private function drawStopwatch(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {

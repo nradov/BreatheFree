@@ -302,7 +302,7 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         if (id == :done) {
             finishSummary();
         } else if (id == :allStats) {
-            var view = new AllStatsView(allStatsRows(getModel().summary as Dictionary));
+            var view = new AllStatsView(allStatsTitle(), allStatsRows(getModel().summary as Dictionary));
             WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
         } else if (id == :trainingEffect) {
             var view = new TrainingEffectView();

@@ -39,6 +39,9 @@ const FIELD_LAP_RESP_RATE = 4;
 // While stopped, the stop menu comes back after this long without input,
 // as on the built-in profiles.
 const STOP_MENU_IDLE_MS = 10000;
+// A stopped activity is saved automatically after this long, as on the
+// built-in profiles.
+const AUTO_SAVE_MS = 30 * 60 * 1000;
 // How long the lap banner stays on screen.
 const LAP_ALERT_MS = 4000;
 // Start/stop icon flash (green arrow / red square), as on the built-in
@@ -100,11 +103,12 @@ class ActivityModel {
     private var _flashTimer as Timer.Timer or Null = null;
     private var _menuAfterFlash as Boolean = false;
     var pausedIdleSince as Number = 0;
+    private var _pausedAt as Number = 0;
 
     // Captured when the activity is saved
     var summary as Dictionary or Null = null;
-    // Completed laps: [lap number, lap time ms, avg resp rate, avg HR] (the
-    // last two may be null)
+    // Completed laps: [lap number, lap time ms, avg resp rate, avg HR,
+    // max HR, calories] (the last four may be null)
     var laps as Array<Array> = [] as Array<Array>;
     // When the timer was first started (for the All Stats title)
     var startMoment as Time.Moment or Null = null;
@@ -129,6 +133,8 @@ class ActivityModel {
     private var _lapRateSecs as Float = 0.0;
     private var _lapHrSum as Float = 0.0;
     private var _lapHrSecs as Float = 0.0;
+    private var _lapMaxHr as Number or Null = null;
+    private var _lapStartCalories as Number = 0;
 
     function initialize() {
         lapAlertUntil = System.getTimer();  // already expired
@@ -197,6 +203,11 @@ class ActivityModel {
 
     function onTick() as Void {
         var now = System.getTimer();
+        if (state == STATE_PAUSED && now - _pausedAt >= AUTO_SAVE_MS) {
+            save();
+            commitSave();
+            System.exit();
+        }
         if (state == STATE_PAUSED && !stopMenuOpen && now - pausedIdleSince >= STOP_MENU_IDLE_MS) {
             StopMenu.show();
         }
@@ -243,6 +254,9 @@ class ActivityModel {
         }
         _lapHrSum += hr * dt;
         _lapHrSecs += dt;
+        if (_lapMaxHr == null || hr > _lapMaxHr) {
+            _lapMaxHr = hr;
+        }
         var zones = _zones;
         if (zones == null || hr < zones[0]) {
             return;
@@ -253,6 +267,17 @@ class ActivityModel {
                 return;
             }
         }
+    }
+
+    private function currentCalories() as Number {
+        var info = Activity.getActivityInfo();
+        return (info != null && info.calories != null) ? info.calories as Number : 0;
+    }
+
+    //! The finished lap's entry for the Laps screens.
+    private function lapRecord(timeMs as Number) as Array {
+        return [lapNumber, timeMs, lapAverageRespRate(), lapAverageHeartRate(), _lapMaxHr,
+            currentCalories() - _lapStartCalories];
     }
 
     function lapAverageHeartRate() as Number or Null {
@@ -335,6 +360,7 @@ class ActivityModel {
         // opening it first.
         stopMenuOpen = true;
         pausedIdleSince = System.getTimer();
+        _pausedAt = pausedIdleSince;
         flash(FLASH_STOP, true);
     }
 
@@ -383,7 +409,7 @@ class ActivityModel {
         var now = timerMs();
         updateFitFields();
         session.addLap();
-        laps.add([lapNumber, now - lapStartMs, lapAverageRespRate(), lapAverageHeartRate()]);
+        laps.add(lapRecord(now - lapStartMs));
 
         lapAlertNumber = lapNumber;
         lapAlertTimeMs = now - lapStartMs;
@@ -396,6 +422,8 @@ class ActivityModel {
         _lapRateSecs = 0.0;
         _lapHrSum = 0.0;
         _lapHrSecs = 0.0;
+        _lapMaxHr = null;
+        _lapStartCalories = currentCalories();
         alert(Attention.TONE_LAP);
     }
 
@@ -420,7 +448,7 @@ class ActivityModel {
             calories = info.calories;
             elapsed = info.elapsedTime;
         }
-        laps.add([lapNumber, lapTimeMs(), lapAverageRespRate(), lapAverageHeartRate()]);
+        laps.add(lapRecord(lapTimeMs()));
         summary = {
             :name => activitySessionName(activityType),
             :timeMs => timerMs(),
