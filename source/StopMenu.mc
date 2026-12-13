@@ -9,7 +9,7 @@ import Toybox.WatchUi;
 //! its header away once you move past the first item, and on Connect IQ 3.x
 //! it doesn't let apps set the header height.)
 //!
-//! Measured from the built-in Cardio profile on a 280 x 280 Descent Mk2:
+//! Measured from the built-in Cardio profile on a 280 x 280 reference screen:
 //!   rows 0-139     black header
 //!   rows 140-197   selected item, large text centered on row 168.5
 //!   rows 198-199   full-width black divider

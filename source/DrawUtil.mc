@@ -59,13 +59,13 @@ module DrawUtil {
 
     // Digits fill only part of a font's box, and how much differs between
     // watches: newer number fonts are padded above and below the digits
-    // (Descent Mk2: 39 px digits in a font about 76 px tall), older ones
+    // (e.g. 39 px digits in a font about 76 px tall), older ones
     // aren't (fēnix 5 Plus series). The padding shows up in the font
     // metrics: digits sit on the baseline with as much padding below them
     // (the descent) as above, so digit height = ascent - descent; with no
     // descent there is no padding and the digits are the ascent. Text
     // fonts have real descenders, so their digit (capital) height is
-    // estimated as 62% of the font height (Mk2: FONT_LARGE digits 25.6 px).
+    // estimated as 62% of the font height (280 px reference screen: FONT_LARGE digits 25.6 px).
     //
     // Sources (forum posts, not Garmin documentation):
     // - padding around number-font digits on newer watches, none on the
@@ -81,7 +81,7 @@ module DrawUtil {
     const TEXT_DIGIT_RATIO = 0.62;
 
     // A font may exceed the built-in digit height by at most 3%. The system
-    // fonts come in coarse steps (Descent Mk2: about 32, 40, 54 and 62 px
+    // fonts come in coarse steps (280 px reference screen: about 32, 40, 54 and 62 px
     // digits), so a Cardio size between two steps gets the smaller one:
     // values never look bigger than on the built-in screen, and the larger
     // top / bottom values stay larger than the middle ones.
@@ -124,7 +124,7 @@ module DrawUtil {
 
     //! The preferred text font, or the next smaller one that fits maxW, so
     //! labels don't overflow on watches with smaller screens or larger
-    //! fonts than the Descent Mk2.
+    //! fonts than the 280 px reference screen.
     function fitTextFont(dc as Graphics.Dc, text as String, maxW as Number,
             preferred as Graphics.FontDefinition) as Graphics.FontDefinition {
         var fonts = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
@@ -164,7 +164,7 @@ module DrawUtil {
     //! Timer value like the built-in Timer field: "0:16" with the
     //! hundredths as a superscript when showHundredths is true and the
     //! time is under an hour. band is the measured digit rows of the main
-    //! digits. Built-in (Descent Mk2): superscript digits about 45% of the
+    //! digits. Built-in: superscript digits about 45% of the
     //! main digit height (36 -> 16 px, 54 -> 25 px), never taller than
     //! 25 px on a 280 px screen, top-aligned with the main digits, after a
     //! gap of about 17% of the digit height.

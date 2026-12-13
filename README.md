@@ -4,7 +4,7 @@ An open source [Connect IQ](https://developer.garmin.com/connect-iq/) watch app 
 
 The built-in **Breathwork** activity only lets you pick from a few guided techniques. BreatheFree just records: breathe on your own, or follow any protocol you like from a book, a coach, an app on your phone or an inspiratory muscle training (IMT) device. The watch saves it as a normal activity in Garmin Connect.
 
-Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watches (Connect IQ API level 3.3.0 and later, which `respirationRate` requires). Bike computers and handhelds aren't included.
+Runs on about 116 Garmin watches (Connect IQ API level 3.3.0 and later, which `respirationRate` requires). Bike computers and handhelds aren't included.
 
 ## Features
 
@@ -17,7 +17,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 - **Summary** after Save, like the built-in profiles: three pages switched with UP/DOWN (time, avg heart rate and calories; training effect; respiration: avg, min and max). START slides in a menu from the right: Done, All Stats (scrolling list of totals), Training Effect (overview plus aerobic and anaerobic pages with the benefit), Heart Rate (time in zones), Laps (time and average heart rate per lap; START on a lap opens its summary), Delete. These detail screens use the built-in white style. The activity file is written on Done (or BACK, or leaving the app); Delete asks "Delete activity?" and discards it.
 - **Settings:** press UP (Options) or hold MENU on the start screen — on touch watches without an UP button (Venu, vívoactive), swipe right — or use the Connect IQ phone app.
   - *Activity Type:* **Breathwork** (default) or **Strength Training**. Use Strength Training for IMT devices such as POWERbreathe.
-  - *Background Color:* **Default**, **White** or **Black**, like the built-in setting. Default is white on memory-in-pixel screens such as the Descent Mk2 and black on AMOLED screens (Venu, epix, Forerunner 265/965…), where white backgrounds cost battery. Menus and summary detail screens follow the display type (white lists on MIP, black on AMOLED).
+  - *Background Color:* **Default**, **White** or **Black**, like the built-in setting. Default is white on memory-in-pixel screens and black on AMOLED screens (Venu, epix, Forerunner 265/965…), where white backgrounds cost battery. Menus and summary detail screens follow the display type (white lists on MIP, black on AMOLED).
 - **Instinct watches:** on black-and-white displays the accents (orange lines, green battery, red/green rings, zone colours) use the text colour; the subscreen shows heart rate during the activity and the START check mark on the summary, and other content is kept clear of it.
 - **Garmin Connect data:** a respiration-rate chart, avg respiration rate in the summary, and avg respiration rate per lap in the Laps table. These are FIT developer fields.
 
@@ -49,11 +49,11 @@ On touch watches, screen taps and swipe-right are ignored during an activity so 
 ## Building
 
 1. Install the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) and the devices you need with the SDK Manager. Then generate a developer key.
-2. Build for the Descent Mk2:
+2. Build for one watch (here the Forerunner 265):
    ```sh
-   monkeyc -f monkey.jungle -d descentmk2 -o bin/BreatheFree.prg -y /path/to/developer_key.der
+   monkeyc -f monkey.jungle -d fr265 -o bin/BreatheFree.prg -y /path/to/developer_key.der
    connectiq &                       # start the simulator
-   monkeydo bin/BreatheFree.prg descentmk2
+   monkeydo bin/BreatheFree.prg fr265
    ```
    Or open the folder in VS Code with the Monkey C extension and use **Run App**.
 3. To sideload, copy `BreatheFree.prg` to `GARMIN/APPS/` on the watch over USB.

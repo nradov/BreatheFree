@@ -115,7 +115,7 @@ class DataView extends WatchUi.View {
 
     //! Like the built-in profiles: the data screen is already showing, under
     //! a black banner at the top. Measured from the built-in Cardio start
-    //! screen on a 280 x 280 Descent Mk2 (pixel values in comments):
+    //! screen on a 280 x 280 reference screen (pixel values in comments):
     //!   - banner bottom edge at row 89
     //!   - line 1 alternates between the battery (icon + percentage) and
     //!     "\u25B2 Options"
@@ -265,8 +265,8 @@ class DataView extends WatchUi.View {
 
         // Top: respiration rate. Built-in: label capitals on rows 28-38,
         // value centered on row 70.
-        // Value digit rows measured on the built-in Cardio screen (Descent
-        // Mk2): top 46-94 and bottom 202-250 (49 px digits), middle 131-166
+        // Value digit rows measured on the built-in Cardio screen (280 px
+        // reference screen): top 46-94 and bottom 202-250 (49 px digits), middle 131-166
         // (36 px digits).
         var topTop = Layout.scale(h, 46);
         var topBottom = Layout.scale(h, 95);
@@ -282,7 +282,7 @@ class DataView extends WatchUi.View {
         var rowW = DrawUtil.widthAt(dc, y1);
         var halfW = rowW / 2;
         // Labels keep clear of the lines and values keep clear of the
-        // labels on watches with taller small fonts than the Mk2 (fēnix 5
+        // labels on watches with taller small fonts than the reference screen (fēnix 5
         // Plus series); the value band shrinks instead.
         var cap = DrawUtil.digitHeight(dc, Graphics.FONT_XTINY);
         var gap = Layout.scale(h, 4);
@@ -336,7 +336,7 @@ class DataView extends WatchUi.View {
     // Lap banner
     // ------------------------------------------------------------------
 
-    //! Like the built-in lap banner (Descent Mk2, black whatever the
+    //! Like the built-in lap banner (black whatever the
     //! background setting): the lap number in grey (digits on rows 20-68),
     //! the lap time large (rows 92-159) and the total time below it (rows
     //! 185-238), both with superscript hundredths, no labels or lines.

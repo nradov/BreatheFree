@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 
 //! Detail screens opened from the summary menu, matching the built-in
 //! Cardio ones: white background, black text (black / white on AMOLED). Positions are measured on
-//! the 280 x 280 Descent Mk2 screen and scaled with Layout.scale().
+//! a 280 x 280 reference screen and scaled with Layout.scale().
 module SummaryStyle {
     const GAUGE_GREY = 0xA7A7A7;
 

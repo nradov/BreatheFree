@@ -22,7 +22,7 @@ for k,(amp,yb,al,lw) in enumerate([(14,392,0.20,3),(10,404,0.14,2.5),(18,380,0.1
     c.stroke()
 # watch case and buttons
 c.set_source_rgb(0.16,0.17,0.19)
-for ang in (30, -30, 150, 180, 210):  # START, BACK/LAP, LIGHT, UP/MENU, DOWN (as on the Descent Mk2)
+for ang in (30, -30, 150, 180, 210):  # START, BACK/LAP, LIGHT, UP/MENU, DOWN
     a=math.radians(ang); bx=cx+(R+20)*math.cos(a); by=cy-(R+20)*math.sin(a)
     c.save(); c.translate(bx,by); c.rotate(-a); c.rectangle(-10,-9,22,18); c.fill(); c.restore()
 bz=cairo.RadialGradient(cx-40,cy-50,20,cx,cy,R+22); bz.add_color_stop_rgb(0,0.62,0.64,0.67); bz.add_color_stop_rgb(1,0.25,0.26,0.29)

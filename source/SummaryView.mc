@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 
 //! Post-activity summary: three pages, switched with UP/DOWN, like the
 //! built-in summary. Measured from the built-in Cardio summary on a
-//! 280 x 280 Descent Mk2 (black background, white text):
+//! 280 x 280 reference screen (black background, white text):
 //!   page 1: orange activity icon (x 128-156, y 17-56), time "0:01.7" with
 //!           digits on rows 76-128, "68 bpm" centered on row 156, "0 C" on
 //!           row 191.5

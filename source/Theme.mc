@@ -15,7 +15,7 @@ const BACKGROUND_BLACK = 2;
 //!   memory-in-pixel (MIP) displays and black on AMOLED displays, where
 //!   large white areas cost battery and Garmin's own activities are dark.
 //! - Menus and summary detail screens follow the display type: white
-//!   lists on MIP, as on the Descent Mk2, and black lists on AMOLED.
+//!   lists on MIP, as on the built-in screens, and black lists on AMOLED.
 module Theme {
     var amoled as Boolean = false;
     var dataDark as Boolean = false;

@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 //! Screen-size independent layout.
 //!
 //! The built-in screens BreatheFree copies were measured on a 280 x 280
-//! Descent Mk2, so positions and sizes in the code are written in that
+//! reference watch, so positions and sizes in the code are written in that
 //! reference coordinate system and scaled to the actual screen at draw
 //! time: horizontal values with the screen width, vertical values with the
 //! screen height. Nothing assumes a particular screen size.
