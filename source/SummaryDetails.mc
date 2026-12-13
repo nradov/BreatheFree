@@ -235,10 +235,13 @@ class TrainingEffectView extends WatchUi.View {
 }
 
 //! Heart rate: red heart + average ("68 bpm") centered on row 46; time in
-//! zones 5 (top) to 1 right-aligned ending at x 84 on rows 92-224, 33 px
-//! apart; a 1 px vertical line at x 87 from row 76 to 244; a bar per zone
-//! to the right of the line, in the zone colour (zone 1 grey #AAAAAA),
-//! 26 px tall; the longest runs to the edge of the screen.
+//! zones 5 (top) to 1 on rows 92-224, 33 px apart, right-aligned so the
+//! widest starts at x 46; a 1 px vertical line 7 px after the widest time
+//! (x 87 for "0:00", x 98 for "17:51"), from row 76 to 244; a bar per zone
+//! starting 2 px after the line, 25 px tall, in the zone colour (5 red
+//! #FF0000, 4 orange #FF5500, 3 green #00FF00, 2 blue #00AAFF, 1 grey
+//! #AAAAAA), scaled so the longest ends at x 255; any time in a zone shows
+//! at least a 2 px bar.
 class HeartRateZonesView extends WatchUi.View {
     function initialize() {
         View.initialize();
@@ -268,24 +271,36 @@ class HeartRateZonesView extends WatchUi.View {
         // Zone rows
         var colors = [Graphics.COLOR_RED, Graphics.COLOR_ORANGE, Graphics.COLOR_GREEN,
             Graphics.COLOR_BLUE, Graphics.COLOR_LT_GRAY];
-        var longest = 1.0;
-        for (var z = 0; z < 5; z++) {
-            if (m.zoneSecs[z] > longest) {
-                longest = m.zoneSecs[z];
+        var labels = new [5];
+        var longest = 0.0;
+        var widest = 0;
+        for (var i = 0; i < 5; i++) {
+            var secs = m.zoneSecs[4 - i];  // zone 5 at the top
+            if (secs > longest) {
+                longest = secs;
+            }
+            labels[i] = DrawUtil.formatDuration((secs * 1000).toNumber());
+            var tw = dc.getTextWidthInPixels(labels[i] as String, Graphics.FONT_SMALL);
+            if (tw > widest) {
+                widest = tw;
             }
         }
-        var lineX = sx(w, 87);
-        var barMax = w - lineX;
+        var textRight = sx(w, 46) + widest;
+        var lineX = textRight + sx(w, 7);
+        var barX = lineX + sx(w, 2);
+        var barMax = sx(w, 255) - barX;
         for (var i = 0; i < 5; i++) {
-            var zone = 4 - i;  // zone 5 at the top
             var rowY = sx(h, 92 + 33 * i);
-            var secs = m.zoneSecs[zone];
-            SummaryStyle.text(dc, sx(w, 84), rowY, Graphics.FONT_SMALL,
-                DrawUtil.formatDuration((secs * 1000).toNumber()), Graphics.TEXT_JUSTIFY_RIGHT);
-            var len = (barMax * secs / longest).toNumber();
-            if (len > 0) {
+            var secs = m.zoneSecs[4 - i];
+            SummaryStyle.text(dc, textRight, rowY, Graphics.FONT_SMALL, labels[i] as String,
+                Graphics.TEXT_JUSTIFY_RIGHT);
+            if (secs > 0 && longest > 0) {
+                var len = (barMax * secs / longest + 0.5).toNumber();
+                if (len < 2) {
+                    len = 2;
+                }
                 dc.setColor(colors[i] as Graphics.ColorType, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(lineX + 1, rowY - sx(h, 13), len, sx(h, 26));
+                dc.fillRectangle(barX, rowY - sx(h, 12.5), len, sx(h, 25));
             }
         }
         dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
