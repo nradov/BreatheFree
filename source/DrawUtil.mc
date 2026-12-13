@@ -61,9 +61,10 @@ module DrawUtil {
     // generous padding above and below). Garmin's device reference names
     // the number fonts by digit size, e.g. FONT_NUMBER_MEDIUM on the
     // Descent Mk3 43mm: height 100, BIONIC_..._NUMBER_51, so digits are
-    // about 51% of the font height; text-font capitals about 68%.
+    // about 51% of the font height; text-font digits about 62% (Descent
+    // Mk2 simulator: FONT_LARGE digits 25.6 px).
     const NUMBER_DIGIT_RATIO = 0.51;
-    const TEXT_DIGIT_RATIO = 0.68;
+    const TEXT_DIGIT_RATIO = 0.62;
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
         return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
@@ -153,7 +154,9 @@ module DrawUtil {
             if (d > bandH * 1.08) {
                 continue;
             }
-            var target = (d * 0.45).toNumber();
+            // Sized from the band (the built-in digit size), not from the
+            // font chosen, which may be smaller when no system font matches.
+            var target = (bandH * 0.45).toNumber();
             if (target > supCap) {
                 target = supCap;
             }
