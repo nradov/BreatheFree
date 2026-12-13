@@ -103,10 +103,11 @@ jobs:
       - name: Screenshot tour in the simulator
         if: always() && steps.sdk.outcome == 'success'
         env:
-          # "[screens: a b c]" in the commit message limits the tour to those watches
+          # A commit message line starting "[screens: a b c]" limits the tour
+          # to those watches
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          SCREEN_DEVICES=$(printf '%s' "$COMMIT_MESSAGE" | sed -n 's/.*\[screens: *\([^]]*\)\].*/\1/p' | head -1)
+          SCREEN_DEVICES=$(printf '%s\n' "$COMMIT_MESSAGE" | sed -n 's/^\[screens: *\([^]]*\)\].*/\1/p' | head -1)
           export SCREEN_DEVICES
           python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
 
