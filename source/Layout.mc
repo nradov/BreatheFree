@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.WatchUi;
 
 //! Screen-size independent layout.
 //!
@@ -22,5 +23,58 @@ module Layout {
     function thickness(size as Number, value as Float or Number) as Number {
         var t = scale(size, value);
         return t < 1 ? 1 : t;
+    }
+
+    // ------------------------------------------------------------------
+    // Subscreen: the small round window in the top-right corner of the
+    // Instinct 2 / 3 Solar / E. Content is kept out of it and the data
+    // screens show heart rate in it, like the built-in activities.
+    // ------------------------------------------------------------------
+
+    var _sub as Array<Number> or Null = null;
+    var _subRead as Boolean = false;
+
+    //! [x, y, width, height] of the subscreen, or null if there is none.
+    function subscreen() as Array<Number> or Null {
+        if (!_subRead) {
+            _subRead = true;
+            if (WatchUi has :getSubscreen) {
+                var box = WatchUi.getSubscreen();
+                if (box != null) {
+                    _sub = [box.x, box.y, box.width, box.height] as Array<Number>;
+                }
+            }
+        }
+        return _sub;
+    }
+
+    //! First row below the subscreen (0 without one).
+    function subBottom() as Number {
+        var s = subscreen();
+        return s == null ? 0 : s[1] + s[3];
+    }
+
+    //! Horizontal [left, right] free of the subscreen for content spanning
+    //! rows top to bottom.
+    function span(w as Number, top as Number, bottom as Number) as Array<Number> {
+        var s = subscreen();
+        if (s != null && top < s[1] + s[3] && bottom > s[1]) {
+            return [0, s[0] - 2] as Array<Number>;
+        }
+        return [0, w] as Array<Number>;
+    }
+
+    //! x for centered content on rows top to bottom: normal unless it would
+    //! run into the subscreen, then the middle of the free space.
+    function cx(w as Number, top as Number, bottom as Number, normal as Number) as Number {
+        var sp = span(w, top, bottom);
+        return sp[1] < w ? (sp[0] + sp[1]) / 2 : normal;
+    }
+
+    //! Width available on rows top to bottom (at most maxW).
+    function room(w as Number, top as Number, bottom as Number, maxW as Number) as Number {
+        var sp = span(w, top, bottom);
+        var free = sp[1] - sp[0] - scale(w, 8);
+        return free < maxW ? free : maxW;
     }
 }

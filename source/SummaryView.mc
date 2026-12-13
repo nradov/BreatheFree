@@ -84,8 +84,10 @@ class SummaryView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        drawActivityIcon(dc, Layout.scale(w, 142), Layout.scale(h, 36.5), Layout.scale(h, 40));
-        bigValue(dc, cx, Layout.scale(h, 76), Layout.scale(h, 128), Layout.scale(w, 210),
+        var top = Layout.scale(h, 76);
+        var bottom = Layout.scale(h, 128);
+        drawActivityIcon(dc, Layout.cx(w, 0, bottom, Layout.scale(w, 142)), Layout.scale(h, 36.5), Layout.scale(h, 40));
+        bigValue(dc, Layout.cx(w, top, bottom, cx), top, bottom, Layout.room(w, top, bottom, Layout.scale(w, 210)),
             DrawUtil.formatDurationTenths(s[:timeMs] as Number));
         center(dc, cx, Layout.scale(h, 156), Graphics.FONT_SMALL,
             DrawUtil.formatNumber(s[:avgHr] as Number or Null) + " " + str(Rez.Strings.UnitBpm), Graphics.COLOR_WHITE);
@@ -99,7 +101,9 @@ class SummaryView extends WatchUi.View {
         var h = dc.getHeight();
         var left = Layout.scale(w, 81);
         var right = Layout.scale(w, 199);
-        center(dc, w / 2, Layout.scale(h, 69), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), Graphics.COLOR_WHITE);
+        var titleY = Layout.scale(h, 69);
+        center(dc, Layout.cx(w, titleY - Layout.scale(h, 10), titleY + Layout.scale(h, 10), w / 2), titleY,
+            Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), Graphics.COLOR_WHITE);
         bigValue(dc, left, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:aerobicTe] as Float or Null));
         bigValue(dc, right, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:anaerobicTe] as Float or Null));
         center(dc, left, Layout.scale(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), Graphics.COLOR_WHITE);
@@ -112,7 +116,9 @@ class SummaryView extends WatchUi.View {
         var h = dc.getHeight();
         var left = Layout.scale(w, 78);
         var right = Layout.scale(w, 200);
-        center(dc, w / 2, Layout.scale(h, 76), Graphics.FONT_SMALL, str(Rez.Strings.TitleRespiration), Graphics.COLOR_WHITE);
+        var titleY = Layout.scale(h, 76);
+        center(dc, Layout.cx(w, titleY - Layout.scale(h, 12), titleY + Layout.scale(h, 12), w / 2), titleY,
+            Graphics.FONT_SMALL, str(Rez.Strings.TitleRespiration), Graphics.COLOR_WHITE);
         center(dc, w / 2, Layout.scale(h, 117.5), Graphics.FONT_LARGE,
             DrawUtil.formatRate(s[:avgRate] as Float or Null) + " " + str(Rez.Strings.UnitBrpm), Graphics.COLOR_WHITE);
         center(dc, left, Layout.scale(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMin), Graphics.COLOR_WHITE);
@@ -125,7 +131,7 @@ class SummaryView extends WatchUi.View {
 
     //! Orange lungs icon in place of the built-in activity icon.
     private function drawActivityIcon(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {
-        dc.setColor(ICON_COLOR, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.ink(ICON_COLOR, Graphics.COLOR_WHITE), Graphics.COLOR_TRANSPARENT);
         var lobeW = size * 3 / 16;
         var lobeH = size * 7 / 20;
         var gap = size / 10;
@@ -152,17 +158,33 @@ class SummaryView extends WatchUi.View {
         }
     }
 
-    //! White arc next to the START button with a green check mark.
+    //! White arc next to the START button with a green check mark. On the
+    //! Instinct the check goes in the subscreen, next to START.
     private function drawStartHint(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var pen = Layout.scale(w, 4);
+        if (pen < 2) {
+            pen = 2;
+        }
         dc.setPenWidth(pen);
+        var check = Theme.ink(CHECK_COLOR, Graphics.COLOR_WHITE);
+        var sub = Layout.subscreen();
+        if (sub != null) {
+            var u = sub[2] / 10;
+            var x = sub[0] + sub[2] / 2;
+            var y = sub[1] + sub[3] / 2;
+            dc.setColor(check, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(x - 3 * u, y, x - u, y + 2 * u);
+            dc.drawLine(x - u, y + 2 * u, x + 3 * u, y - 2 * u);
+            dc.setPenWidth(1);
+            return;
+        }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         if (DrawUtil.isRound()) {
             dc.drawArc(w / 2, h / 2, Layout.scale(w, 135), Graphics.ARC_COUNTER_CLOCKWISE, 20, 40);
         }
-        dc.setColor(CHECK_COLOR, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(check, Graphics.COLOR_TRANSPARENT);
         dc.drawLine(Layout.scale(w, 229), Layout.scale(h, 81), Layout.scale(w, 234), Layout.scale(h, 87));
         dc.drawLine(Layout.scale(w, 234), Layout.scale(h, 87), Layout.scale(w, 246), Layout.scale(h, 75));
         dc.setPenWidth(1);
@@ -283,6 +305,10 @@ class SummaryMenuView extends WatchUi.View {
             dc.setColor(focused ? Theme.uiText() : Theme.uiSubtle(), Graphics.COLOR_TRANSPARENT);
             // Fit between the text start and the screen edge at this row
             var rightEdge = w / 2 + DrawUtil.widthAt(dc, y) / 2;
+            var free = Layout.span(w, y - step / 2, y + step / 2)[1];
+            if (free < rightEdge) {
+                rightEdge = free;
+            }
             var font = DrawUtil.fitTextFont(dc, _labels[i], rightEdge - textX - Layout.scale(w, 8),
                 focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL);
             dc.drawText(textX, y, font, _labels[i],

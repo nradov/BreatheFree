@@ -53,6 +53,25 @@ module Theme {
         return true;
     }
 
+    //! Black-and-white displays (Instinct 2 / Crossover / 3 Solar / E),
+    //! chosen at build time with the "mono" / "color" annotations in
+    //! monkey.jungle. Colours there map to black or white, so accents
+    //! (orange lines, green battery, red ring...) use the text colour.
+    (:mono)
+    function isMono() as Boolean {
+        return true;
+    }
+
+    (:color)
+    function isMono() as Boolean {
+        return false;
+    }
+
+    //! color on colour displays, monoColor on black-and-white ones.
+    function ink(color as Number, monoColor as Number) as Number {
+        return isMono() ? monoColor : color;
+    }
+
     // Data screens
     function dataBg() as Number {
         return dataDark ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;

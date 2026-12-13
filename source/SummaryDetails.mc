@@ -106,6 +106,10 @@ class AllStatsView extends WatchUi.View {
     private var _title as String;
     private var _rows as Array<Array<String>>;
     private var _page as Number = 0;
+    // Rows on later pages and where they start; fewer, lower down, when
+    // the Instinct subscreen covers the top (set in onUpdate).
+    private var _later as Number = 5;
+    private var _laterY as Number = 0;
 
     //! title: "Today 2201" for All Stats (see allStatsTitle()), "Lap 2" for a
     //! lap summary.
@@ -122,8 +126,8 @@ class AllStatsView extends WatchUi.View {
         if (page == 0) {
             return 0;
         }
-        var start = 3 + (page - 1) * 4;
-        var last = _rows.size() - 5;
+        var start = 3 + (page - 1) * (_later - 1);
+        var last = _rows.size() - _later;
         if (start > last) {
             start = last;
         }
@@ -132,7 +136,7 @@ class AllStatsView extends WatchUi.View {
 
     private function lastPage() as Number {
         var page = 0;
-        while (pageStart(page) + (page == 0 ? 4 : 5) < _rows.size() && page < 50) {
+        while (pageStart(page) + (page == 0 ? 4 : _later) < _rows.size() && page < 50) {
             page += 1;
         }
         return page;
@@ -153,16 +157,37 @@ class AllStatsView extends WatchUi.View {
         var h = dc.getHeight();
         SummaryStyle.clear(dc);
 
+        var pitch = Layout.scale(h, 35);
+        _laterY = Layout.scale(h, 66);
+        _later = 5;
+        var clear = Layout.subBottom() + pitch / 2;
+        if (clear > _laterY) {
+            _laterY = clear;
+            _later = (Layout.scale(h, 252) - _laterY) / pitch + 1;
+            if (_later > 5) {
+                _later = 5;
+            } else if (_later < 2) {
+                _later = 2;
+            }
+        }
+        if (_page > lastPage()) {
+            _page = lastPage();
+        }
+
         var first = pageStart(_page);
-        var count = _page == 0 ? 4 : 5;
-        var y0 = _page == 0 ? 101.5 : 66.0;
+        var count = _page == 0 ? 4 : _later;
+        var y0 = _page == 0 ? Layout.scale(h, 101.5) : _laterY;
         if (_page == 0) {
-            SummaryStyle.text(dc, w / 2, Layout.scale(h, 58), Graphics.FONT_MEDIUM, _title, Graphics.TEXT_JUSTIFY_CENTER);
+            var titleY = Layout.scale(h, 58);
+            var pad = Layout.scale(h, 14);
+            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, w / 2), titleY,
+                DrawUtil.fitTextFont(dc, _title, Layout.room(w, titleY - pad, titleY + pad, w), Graphics.FONT_MEDIUM),
+                _title, Graphics.TEXT_JUSTIFY_CENTER);
             dc.fillRectangle(0, Layout.scale(h, 77), w, Layout.scale(h, 2));
         }
         for (var i = 0; i < count && first + i < _rows.size(); i++) {
             var row = _rows[first + i];
-            var y = Layout.scale(h, y0 + 35 * i);
+            var y = y0 + pitch * i;
             SummaryStyle.text(dc, Layout.scale(w, 138), y, Graphics.FONT_SMALL, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
             SummaryStyle.text(dc, Layout.scale(w, 152), y, Graphics.FONT_SMALL, row[1], Graphics.TEXT_JUSTIFY_LEFT);
         }
@@ -203,8 +228,11 @@ class TrainingEffectView extends WatchUi.View {
         var aerobic = s[:aerobicTe] as Float or Null;
         var anaerobic = s[:anaerobicTe] as Float or Null;
 
+        var pad = Layout.scale(h, 14);
         if (_page == 0) {
-            SummaryStyle.text(dc, cx, Layout.scale(h, 57), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), center);
+            var titleY = Layout.scale(h, 57);
+            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY, Graphics.FONT_TINY,
+                str(Rez.Strings.TitleTrainingEffect), center);
             bigValue(dc, Layout.scale(w, 81.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(aerobic));
             bigValue(dc, Layout.scale(w, 198.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(anaerobic));
             SummaryStyle.text(dc, Layout.scale(w, 81.5), Layout.scale(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), center);
@@ -212,14 +240,18 @@ class TrainingEffectView extends WatchUi.View {
         } else {
             var isAerobic = _page == 1;
             var value = isAerobic ? aerobic : anaerobic;
-            SummaryStyle.text(dc, cx, Layout.scale(h, 58), Graphics.FONT_MEDIUM,
+            var titleY = Layout.scale(h, 58);
+            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY, Graphics.FONT_MEDIUM,
                 str(isAerobic ? Rez.Strings.TitleAerobic : Rez.Strings.TitleAnaerobic), center);
-            bigValue(dc, cx, Layout.scale(h, 86), Layout.scale(h, 134), Layout.scale(w, 160), SummaryStyle.formatTe(value));
+            var top = Layout.scale(h, 86);
+            var bottom = Layout.scale(h, 134);
+            bigValue(dc, Layout.cx(w, top, bottom, cx), top, bottom, Layout.room(w, top, bottom, Layout.scale(w, 160)),
+                SummaryStyle.formatTe(value));
             var lines = benefit(value, isAerobic);
             SummaryStyle.text(dc, cx, Layout.scale(h, 184), Graphics.FONT_MEDIUM, lines[0], center);
             SummaryStyle.text(dc, cx, Layout.scale(h, 218), Graphics.FONT_MEDIUM, lines[1], center);
             if (DrawUtil.isRound()) {
-                dc.setColor(SummaryStyle.GAUGE_GREY, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Theme.ink(SummaryStyle.GAUGE_GREY, Theme.uiText()), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(Layout.scale(w, 7));
                 dc.drawArc(w / 2, h / 2, Layout.scale(w, 137.5) - Layout.scale(w, 3.5), Graphics.ARC_COUNTER_CLOCKWISE, 172, 209);
                 dc.setPenWidth(1);
@@ -285,9 +317,9 @@ class HeartRateZonesView extends WatchUi.View {
         var font = Graphics.FONT_SMALL;
         var heart = Layout.scale(h, 22);
         var textW = dc.getTextWidthInPixels(text, font);
-        var left = w / 2 - (heart + Layout.scale(w, 9) + textW) / 2;
         var y = Layout.scale(h, 45);
-        DrawUtil.drawHeart(dc, left + heart / 2, y - heart / 16, heart, Graphics.COLOR_RED);
+        var left = Layout.cx(w, y - heart, y + heart, w / 2) - (heart + Layout.scale(w, 9) + textW) / 2;
+        DrawUtil.drawHeart(dc, left + heart / 2, y - heart / 16, heart, Theme.ink(Graphics.COLOR_RED, Theme.uiText()));
         SummaryStyle.text(dc, left + heart + Layout.scale(w, 9), y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
 
         // Zone rows
@@ -321,7 +353,7 @@ class HeartRateZonesView extends WatchUi.View {
                 if (len < 2) {
                     len = 2;
                 }
-                dc.setColor(colors[i] as Graphics.ColorType, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Theme.ink(colors[i] as Number, Theme.uiText()), Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(barX, rowY - Layout.scale(h, 12.5), len, Layout.scale(h, 25));
             }
         }
@@ -342,6 +374,9 @@ class LapsView extends WatchUi.View {
 
     private var _selected as Number = 0;
     private var _top as Number = 0;
+    // Rows that fit: fewer when the list moves down below the Instinct
+    // subscreen (set in onUpdate).
+    private var _visible as Number = VISIBLE;
 
     function initialize() {
         View.initialize();
@@ -358,10 +393,15 @@ class LapsView extends WatchUi.View {
         }
         if (_selected < _top) {
             _top = _selected;
-        } else if (_selected > _top + VISIBLE - 1) {
-            _top = _selected - VISIBLE + 1;
         }
+        keepVisible();
         WatchUi.requestUpdate();
+    }
+
+    private function keepVisible() as Void {
+        if (_selected > _top + _visible - 1) {
+            _top = _selected - _visible + 1;
+        }
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -369,14 +409,31 @@ class LapsView extends WatchUi.View {
         var h = dc.getHeight();
         SummaryStyle.clear(dc);
 
-        drawStopwatch(dc, Layout.scale(w, 121.5), Layout.scale(h, 38.5), Layout.scale(h, 18));
+        // Below the Instinct subscreen, the header and list move down
+        var dy = 0;
+        var headerTop = Layout.scale(h, 28);
+        if (Layout.subBottom() > headerTop) {
+            dy = Layout.subBottom() - headerTop + Layout.scale(h, 4);
+        }
+        var pitch = Layout.scale(h, 29);
+        var firstY = Layout.scale(h, 71.5) + dy;
+        _visible = (Layout.scale(h, 252) - firstY) / pitch + 1;
+        if (_visible > VISIBLE) {
+            _visible = VISIBLE;
+        } else if (_visible < 1) {
+            _visible = 1;
+        }
+        keepVisible();
+
+        drawStopwatch(dc, Layout.scale(w, 121.5), Layout.scale(h, 38.5) + dy, Layout.scale(h, 18));
         var heart = Layout.scale(h, 17);
-        DrawUtil.drawHeart(dc, Layout.scale(w, 205.5), Layout.scale(h, 38) - heart / 16, heart, Graphics.COLOR_RED);
+        DrawUtil.drawHeart(dc, Layout.scale(w, 205.5), Layout.scale(h, 38) + dy - heart / 16, heart,
+            Theme.ink(Graphics.COLOR_RED, Theme.uiText()));
 
         var laps = getModel().laps;
-        for (var i = 0; i < VISIBLE && _top + i < laps.size(); i++) {
+        for (var i = 0; i < _visible && _top + i < laps.size(); i++) {
             var lap = laps[_top + i];
-            var y = Layout.scale(h, 71.5 + 29 * i);
+            var y = firstY + pitch * i;
             if (_top + i == _selected) {
                 dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(Layout.thickness(w, 2));
@@ -390,7 +447,7 @@ class LapsView extends WatchUi.View {
             SummaryStyle.text(dc, Layout.scale(w, 228), y, Graphics.FONT_SMALL,
                 DrawUtil.formatNumber(lap[3] as Number or Null), Graphics.TEXT_JUSTIFY_RIGHT);
         }
-        SummaryStyle.arrows(dc, _top > 0, _top + VISIBLE < laps.size());
+        SummaryStyle.arrows(dc, _top > 0, _top + _visible < laps.size());
     }
 
     //! Lap summary in the All Stats layout: "Lap 2" with Time, Calories,

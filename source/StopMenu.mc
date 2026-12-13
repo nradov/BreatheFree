@@ -93,7 +93,9 @@ class MenuScreen extends WatchUi.View {
         var half = Layout.scale(w, 8);
         dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + Layout.scale(h, 8)]]);
 
-        if (_ring) {
+        // (Not on black-and-white displays, where one colour can't show on
+        // both the black header and the white list.)
+        if (_ring && !Theme.isMono()) {
             DrawUtil.drawStopRing(dc);
         }
     }
@@ -177,7 +179,9 @@ class StopMenuHeader {
 
     function draw(dc as Graphics.Dc, th as Number) as Void {
         var w = dc.getWidth();
-        var cx = w / 2;
+        var band = [(th * 73 / 140.0).toNumber(), (th * 125 / 140.0).toNumber()];
+        var cx = Layout.cx(w, 0, band[1], w / 2);
+        var maxW = Layout.room(w, 0, band[1], (w * 0.68).toNumber());
         var index = DrawUtil.phase(ROTATE_MS, _labels.size());
         var m = getModel();
 
@@ -185,8 +189,6 @@ class StopMenuHeader {
         dc.drawText(cx, (th * 51.5 / 140.0).toNumber(), Graphics.FONT_XTINY, _labels[index],
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var band = [(th * 73 / 140.0).toNumber(), (th * 125 / 140.0).toNumber()];
-        var maxW = (w * 0.68).toNumber();
         if (index == 0) {
             DrawUtil.drawTimerValue(dc, m.timerMs(), true, cx, band, maxW, Graphics.COLOR_WHITE);
             return;
@@ -217,7 +219,9 @@ class DiscardHeader {
 
     function draw(dc as Graphics.Dc, th as Number) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth() / 2, (th * 87 / 140.0).toNumber(), Graphics.FONT_MEDIUM, _text,
+        var w = dc.getWidth();
+        dc.drawText(Layout.cx(w, 0, th, w / 2), (th * 87 / 140.0).toNumber(),
+            DrawUtil.fitTextFont(dc, _text, Layout.room(w, 0, th, w), Graphics.FONT_MEDIUM), _text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

@@ -53,9 +53,29 @@ class DataView extends WatchUi.View {
         } else {
             drawDataScreen(dc, m);
         }
+        drawSubscreen(dc, m);
         if (DrawUtil.before(m.flashUntil)) {
             drawFlash(dc, m.flashKind);
         }
+    }
+
+    //! Instinct subscreen: heart rate, white on black.
+    private function drawSubscreen(dc as Graphics.Dc, m as ActivityModel) as Void {
+        var s = Layout.subscreen();
+        if (s == null) {
+            return;
+        }
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.fillRectangle(s[0], s[1], s[2], s[3]);
+        var cx = s[0] + s[2] / 2;
+        var cy = s[1] + s[3] / 2;
+        var heart = s[3] / 4;
+        DrawUtil.drawHeart(dc, cx, cy - s[3] / 5, heart, Graphics.COLOR_WHITE);
+        var text = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
+        var font = DrawUtil.fitFont(dc, text, s[2] * 7 / 10, s[3] * 2 / 5);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, cy + s[3] / 7, font, text,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     //! Large icon flashed for a moment on start (green right arrow) and
@@ -72,10 +92,11 @@ class DataView extends WatchUi.View {
         }
         var left = (w - side) / 2;
         var top = (h - side) / 2;
+        var fg = Theme.dataText();
         if (kind == FLASH_STOP) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left - border, top - border, side + 2 * border, side + 2 * border);
-            dc.setColor(0xFF0000, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Theme.ink(0xFF0000, fg), Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left, top, side, side);
         } else if (kind == FLASH_START) {
             var cy = h / 2;
@@ -84,7 +105,7 @@ class DataView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon([[left - border, top - 2 * border], [left - border, top + side + 2 * border],
                 [tipX + 2 * border, cy]]);
-            dc.setColor(0x00FF00, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Theme.ink(0x00FF00, fg), Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon([[left, top], [left, top + side], [tipX, cy]]);
         }
     }
@@ -116,7 +137,7 @@ class DataView extends WatchUi.View {
         if (DrawUtil.phase(BANNER_MS, 2) == 0) {
             drawBattery(dc, w, h);
         } else {
-            drawOptions(dc, cx, w, h);
+            drawOptions(dc, Layout.cx(w, Layout.scale(h, 20), Layout.scale(h, 40), cx), w, h);
         }
 
         // Line 2: sensor icons, 25 px tall, centered on row 59. BreatheFree
@@ -149,6 +170,15 @@ class DataView extends WatchUi.View {
         if (nubW < 1) {
             nubW = 1;
         }
+        var textX = Layout.scale(w, 147);
+        // Clear of the Instinct subscreen: center icon + text in the free space
+        var sp = Layout.span(w, top, top + bh);
+        if (sp[1] < w) {
+            var groupW = textX - left + dc.getTextWidthInPixels(text, Graphics.FONT_TINY);
+            var newLeft = (sp[0] + sp[1]) / 2 - groupW / 2;
+            textX += newLeft - left;
+            left = newLeft;
+        }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(left, top, bw, bh);
@@ -158,12 +188,13 @@ class DataView extends WatchUi.View {
         var inset = 2 * gap;
         var fill = ((bw - 2 * inset) * battery / 100.0 + 0.5).toNumber();
         if (fill > 0) {
-            dc.setColor(battery <= 15 ? Graphics.COLOR_RED : COLOR_BATTERY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Theme.ink(battery <= 15 ? Graphics.COLOR_RED : COLOR_BATTERY, Graphics.COLOR_WHITE),
+                Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left + inset, top + inset, fill, bh - 2 * inset);
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(Layout.scale(w, 147), top + bh / 2, Graphics.FONT_TINY, text,
+        dc.drawText(textX, top + bh / 2, Graphics.FONT_TINY, text,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -215,7 +246,7 @@ class DataView extends WatchUi.View {
         var y2 = (h * 0.643).toNumber();
 
         // Separator lines (2 px): two across, one between the middle fields
-        dc.setColor(COLOR_SEPARATOR, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.ink(COLOR_SEPARATOR, text), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(Layout.thickness(w, 2));
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, y2, w, y2);
@@ -225,9 +256,11 @@ class DataView extends WatchUi.View {
         // Top: respiration rate. Built-in: label capitals on rows 28-38,
         // value centered on row 70.
         var topTop = Layout.scale(h, 43);
-        DrawUtil.drawField(dc, cx, label(:resp), Layout.scale(h, 33),
-            DrawUtil.formatRateWhole(m.respRate), [topTop, Layout.scale(h, 97)],
-            DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16), text, text);
+        var topBottom = Layout.scale(h, 97);
+        var labelTop = Layout.scale(h, 26);
+        DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), label(:resp), Layout.scale(h, 33),
+            DrawUtil.formatRateWhole(m.respRate), [topTop, topBottom],
+            Layout.room(w, labelTop, topBottom, DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16)), text, text);
 
         // Middle left: timer
         var halfW = DrawUtil.widthAt(dc, y1) / 2;
@@ -272,21 +305,25 @@ class DataView extends WatchUi.View {
         var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var text = Theme.dataText();
 
-        dc.setColor(text, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.15).toNumber(), Graphics.FONT_SMALL,
-            label(:lap) + " " + m.lapAlertNumber.format("%d"), justify);
-
         var y1 = (h * 0.24).toNumber();
         var mid = (h * 0.58).toNumber();
-        dc.setColor(COLOR_SEPARATOR, Graphics.COLOR_TRANSPARENT);
+        // Upper block centered clear of the Instinct subscreen
+        var topX = Layout.cx(w, 0, mid, cx);
+
+        dc.setColor(text, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(topX, (h * 0.15).toNumber(), Graphics.FONT_SMALL,
+            label(:lap) + " " + m.lapAlertNumber.format("%d"), justify);
+
+        dc.setColor(Theme.ink(COLOR_SEPARATOR, text), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(Layout.thickness(w, 2));
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, mid, w, mid);
         dc.setPenWidth(1);
 
-        DrawUtil.drawField(dc, cx, label(:lapTime), y1 + (h * 0.05).toNumber(),
+        DrawUtil.drawField(dc, topX, label(:lapTime), y1 + (h * 0.05).toNumber(),
             DrawUtil.formatDuration(m.lapAlertTimeMs),
-            [y1 + (h * 0.09).toNumber(), mid - Layout.scale(h, 2)], DrawUtil.widthAt(dc, y1) - Layout.scale(w, 20), text, text);
+            [y1 + (h * 0.09).toNumber(), mid - Layout.scale(h, 2)],
+            Layout.room(w, 0, mid, DrawUtil.widthAt(dc, y1) - Layout.scale(w, 20)), text, text);
 
         var bottom = (h * 0.86).toNumber();
         DrawUtil.drawField(dc, cx, label(:totalTime), (h * 0.9).toNumber(),

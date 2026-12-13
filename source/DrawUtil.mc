@@ -175,6 +175,10 @@ module DrawUtil {
         drawRing(dc, 0xF80000);
     }
 
+    //! Ring around a round display, a border on other shapes (the
+    //! semi-octagonal Instinct, rectangular Venu Sq). Black-and-white
+    //! displays draw it in the data-screen text colour.
+
     //! 6 px (on a 280 px screen) ring around the edge of the display. The
     //! built-in profiles use red while stopped and green (#00FF00) for a
     //! couple of seconds after starting.
@@ -185,9 +189,9 @@ module DrawUtil {
         if (pen < 2) {
             pen = 2;
         }
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.ink(color, Theme.dataText()), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(pen);
-        if (isRound()) {
+        if (System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND) {
             dc.drawCircle(w / 2, h / 2, w / 2 - pen / 2);
         } else {
             dc.drawRectangle(pen / 2, pen / 2, w - pen, h - pen);

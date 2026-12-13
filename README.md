@@ -18,6 +18,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 - **Settings:** press UP (Options) or hold MENU on the start screen — on touch watches without an UP button (Venu, vívoactive), swipe right — or use the Connect IQ phone app.
   - *Activity Type:* **Breathwork** (default) or **Strength Training**. Use Strength Training for IMT devices such as POWERbreathe.
   - *Background Color:* **Default**, **White** or **Black**, like the built-in setting. Default is white on memory-in-pixel screens such as the Descent Mk2 and black on AMOLED screens (Venu, epix, Forerunner 265/965…), where white backgrounds cost battery. Menus and summary detail screens follow the display type (white lists on MIP, black on AMOLED).
+- **Instinct watches:** on black-and-white displays the accents (orange lines, green battery, red/green rings, zone colours) use the text colour; the subscreen shows heart rate during the activity and the START check mark on the summary, and other content is kept clear of it.
 - **Garmin Connect data:** a respiration-rate chart, avg respiration rate in the summary, and avg respiration rate per lap in the Laps table. These are FIT developer fields.
 
 ### How activities are saved
