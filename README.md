@@ -61,6 +61,17 @@ On touch watches, screen taps and swipe-right are ignored during an activity so 
 
 In the simulator, use **Simulation → FIT Data → Simulate Data** or play back a FIT file to get heart rate. Beat intervals are only available on real hardware or from FIT playback.
 
+## Continuous integration
+
+`.github/workflows/build.yml` builds the app for every watch in `manifest.xml` on each push to `main`. The per-watch logs and a summary (failures plus distinct compiler warnings) go to the `ci-results` branch and to the run's summary page.
+
+One-time setup (repository **Settings > Secrets and variables > Actions > New repository secret**):
+
+1. `GARMIN_USERNAME` and `GARMIN_PASSWORD`: a Garmin account used to download the SDK and device files. A separate account just for CI is safer than your main one.
+2. `CIQ_AGREEMENT_HASH`: install [connect-iq-sdk-manager](https://github.com/lindell/connect-iq-sdk-manager-cli), run `connect-iq-sdk-manager agreement view`, read the Connect IQ SDK license agreement, and copy the hash it prints. Accepting the agreement is your decision as the account holder.
+
+Then re-run the workflow from the **Actions** tab.
+
 ## Project layout
 
 ```

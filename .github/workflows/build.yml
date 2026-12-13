@@ -1,0 +1,112 @@
+# Builds BreatheFree for every watch in manifest.xml on each push to main
+# and publishes the logs and a summary to the ci-results branch.
+#
+# Needs three repository secrets (Settings > Secrets and variables >
+# Actions):
+#   GARMIN_USERNAME, GARMIN_PASSWORD  a Garmin account for downloading the
+#                                     Connect IQ SDK and device files
+#   CIQ_AGREEMENT_HASH                the hash printed by
+#                                     `connect-iq-sdk-manager agreement view`
+#                                     after you have read the SDK license
+#                                     agreement (see README)
+name: Build all watches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SDK_VERSION: 9.3.1
+  SDK_MANAGER_VERSION: v0.8.4
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_AGREEMENT_HASH: ${{ secrets.CIQ_AGREEMENT_HASH }}
+        run: |
+          missing=""
+          [ -n "$GARMIN_USERNAME" ] || missing="$missing GARMIN_USERNAME"
+          [ -n "$GARMIN_PASSWORD" ] || missing="$missing GARMIN_PASSWORD"
+          [ -n "$CIQ_AGREEMENT_HASH" ] || missing="$missing CIQ_AGREEMENT_HASH"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install connect-iq-sdk-manager
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -sSfL "https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/$SDK_MANAGER_VERSION/install.sh" \
+            | sh -s -- -b "$HOME/bin" "$SDK_MANAGER_VERSION"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Cache SDK and device files
+        uses: actions/cache@v4
+        with:
+          path: ~/.Garmin
+          key: ciq-${{ env.SDK_VERSION }}-${{ hashFiles('manifest.xml') }}
+          restore-keys: ciq-${{ env.SDK_VERSION }}-
+
+      - name: Download SDK and device files
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          CIQ_AGREEMENT_HASH: ${{ secrets.CIQ_AGREEMENT_HASH }}
+        run: |
+          connect-iq-sdk-manager agreement accept --acceptance-hash="$CIQ_AGREEMENT_HASH"
+          connect-iq-sdk-manager login
+          connect-iq-sdk-manager sdk set "$SDK_VERSION"
+          connect-iq-sdk-manager device download --manifest=manifest.xml
+          echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
+
+      - name: Throwaway signing key
+        run: |
+          openssl genrsa -out "$RUNNER_TEMP/key.pem" 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" \
+            -out "$RUNNER_TEMP/key.der" -nocrypt
+
+      - name: Build every watch
+        run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
+
+      - name: Publish results to the ci-results branch
+        if: always()
+        run: |
+          [ -d ci-results ] || exit 0
+          cat ci-results/build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tmp=$(mktemp -d)
+          cp -r ci-results "$tmp/"
+          git fetch origin ci-results || true
+          if git rev-parse --verify origin/ci-results >/dev/null 2>&1; then
+            git switch -c ci-results origin/ci-results
+          else
+            git switch --orphan ci-results
+          fi
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r "$tmp/ci-results/." .
+          git add -A
+          git commit -qm "Build results for ${GITHUB_SHA::7}" || exit 0
+          git push origin ci-results
