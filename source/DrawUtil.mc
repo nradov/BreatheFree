@@ -57,39 +57,37 @@ module DrawUtil {
         return (2 * Math.sqrt(sq)).toNumber();
     }
 
-    // Digits fill only part of a font's box (getFontHeight includes
-    // generous padding above and below). Garmin's device reference names
-    // the number fonts by digit size, e.g. FONT_NUMBER_MEDIUM on the
-    // Descent Mk3 43mm: height 100, BIONIC_..._NUMBER_51, so digits are
-    // about 51% of the font height; text-font digits about 62% (Descent
-    // Mk2 simulator: FONT_LARGE digits 25.6 px).
-    // Older watches (fēnix 5 Plus series, Forerunner 945) have number fonts
-    // without that padding: digits fill about 84% of the height (fēnix 5S
-    // Plus simulator); 0.80 errs slightly low so a font just over the
-    // band isn't chosen. Chosen at
-    // build time with the "paddedfonts" / "tightfonts" annotations in
-    // monkey.jungle.
+    // Digits fill only part of a font's box, and how much differs between
+    // watches: newer number fonts are padded above and below the digits
+    // (Descent Mk2: 39 px digits in a font about 76 px tall), older ones
+    // aren't (fēnix 5 Plus series). The padding shows up in the font
+    // metrics: digits sit on the baseline with as much padding below them
+    // (the descent) as above, so digit height = ascent - descent; with no
+    // descent there is no padding and the digits are the ascent. Text
+    // fonts have real descenders, so their digit (capital) height is
+    // estimated as 62% of the font height (Mk2: FONT_LARGE digits 25.6 px).
     const TEXT_DIGIT_RATIO = 0.62;
-
-    (:paddedfonts)
-    function numberDigitRatio() as Float {
-        return 0.51;
-    }
-
-    (:tightfonts)
-    function numberDigitRatio() as Float {
-        return 0.80;
-    }
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
         return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
             || font == Graphics.FONT_NUMBER_MEDIUM || font == Graphics.FONT_NUMBER_MILD;
     }
 
-    //! Estimated height in pixels of a digit drawn in font.
+    //! Estimated height in pixels of a digit drawn in font, from the
+    //! font metrics the watch reports.
     function digitHeight(dc as Graphics.Dc, font as Graphics.FontDefinition) as Number {
-        var ratio = isNumberFont(font) ? numberDigitRatio() : TEXT_DIGIT_RATIO;
-        return (dc.getFontHeight(font) * ratio + 0.5).toNumber();
+        var height = dc.getFontHeight(font);
+        if (isNumberFont(font)) {
+            var ascent = Graphics.getFontAscent(font);
+            var descent = Graphics.getFontDescent(font);
+            var digits = descent <= 0 ? ascent : ascent - descent;
+            // Guard against unexpected metrics
+            if (digits > height / 4 && digits <= height) {
+                return digits;
+            }
+            return (height * 0.6).toNumber();
+        }
+        return (height * TEXT_DIGIT_RATIO + 0.5).toNumber();
     }
 
     //! Largest value font whose digits are at most digitH tall (positions

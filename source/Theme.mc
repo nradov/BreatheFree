@@ -19,6 +19,7 @@ const BACKGROUND_BLACK = 2;
 module Theme {
     var amoled as Boolean = false;
     var dataDark as Boolean = false;
+    var mono as Boolean = false;
 
     //! Re-read the device and the setting (at start-up and whenever the
     //! setting changes).
@@ -26,6 +27,8 @@ module Theme {
         var settings = System.getDeviceSettings();
         // AMOLED displays are the ones that need burn-in protection.
         amoled = (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
+        mono = (System has :SCREEN_SHAPE_SEMI_OCTAGON)
+            && settings.screenShape == System.SCREEN_SHAPE_SEMI_OCTAGON;
         var choice = readBackground();
         dataDark = choice == BACKGROUND_BLACK || (choice == BACKGROUND_DEFAULT && amoled);
     }
@@ -53,18 +56,14 @@ module Theme {
         return true;
     }
 
-    //! Black-and-white displays (Instinct 2 / Crossover / 3 Solar / E),
-    //! chosen at build time with the "mono" / "color" annotations in
-    //! monkey.jungle. Colours there map to black or white, so accents
-    //! (orange lines, green battery, red ring...) use the text colour.
-    (:mono)
+    //! Black-and-white displays. Connect IQ doesn't report the number of
+    //! display colours, so this goes by the screen shape: the
+    //! semi-octagonal screens (Instinct 2 / 3 Solar / E) are all
+    //! black-and-white memory-in-pixel displays. Colours there map to black
+    //! or white, so accents (orange lines, green battery, red ring...) use
+    //! the text colour.
     function isMono() as Boolean {
-        return true;
-    }
-
-    (:color)
-    function isMono() as Boolean {
-        return false;
+        return mono;
     }
 
     //! color on colour displays, monoColor on black-and-white ones.
