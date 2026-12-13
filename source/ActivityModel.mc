@@ -6,6 +6,7 @@ import Toybox.Attention;
 import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.Sensor;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -187,14 +188,46 @@ class ActivityModel {
         return null;
     }
 
-    //! Current stress score from Toybox.ActivityMonitor.Info.stressScore
-    //! (API 5.0.0+), 0-100. Null on older devices or when unavailable.
+    //! Whether this watch can report stress at all: ActivityMonitor.Info
+    //! .stressScore (API 5.0.0+) or the stress history (SensorHistory). On
+    //! watches with neither, the data screen drops the STRESS field and
+    //! uses the 3-field layout.
+    function stressSupported() as Boolean {
+        return (ActivityMonitor.Info has :stressScore) || (SensorHistory has :getStressHistory);
+    }
+
+    private var _historyStress as Number or Null = null;
+    private var _historyReadAt as Number or Null = null;
+    const STRESS_HISTORY_MS = 60000;
+
+    //! Current stress score, 0-100: ActivityMonitor.Info.stressScore where
+    //! available, otherwise the newest stress history sample (read once a
+    //! minute). Null when the watch has no value.
     private function watchStressScore() as Number or Null {
         if (ActivityMonitor.Info has :stressScore) {
             var score = ActivityMonitor.getInfo().stressScore;
             if (score != null && score >= 0 && score <= 100) {
                 return score;
             }
+        }
+        if (SensorHistory has :getStressHistory) {
+            var now = System.getTimer();
+            var last = _historyReadAt;
+            if (last == null || now - last >= STRESS_HISTORY_MS || now < last) {
+                _historyReadAt = now;
+                _historyStress = null;
+                var it = SensorHistory.getStressHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
+                if (it != null) {
+                    var sample = it.next();
+                    if (sample != null && sample.data != null) {
+                        var value = (sample.data as Number or Float).toNumber();
+                        if (value >= 0 && value <= 100) {
+                            _historyStress = value;
+                        }
+                    }
+                }
+            }
+            return _historyStress;
         }
         return null;
     }

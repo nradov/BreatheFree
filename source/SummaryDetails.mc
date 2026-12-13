@@ -177,6 +177,9 @@ class AllStatsView extends WatchUi.View {
         var first = pageStart(_page);
         var count = _page == 0 ? 4 : _later;
         var y0 = _page == 0 ? Layout.scale(h, 101.5) : _laterY;
+        if (_page == 0 && clear > y0) {
+            y0 = clear;
+        }
         if (_page == 0) {
             var titleY = Layout.scale(h, 58);
             var pad = Layout.scale(h, 14);

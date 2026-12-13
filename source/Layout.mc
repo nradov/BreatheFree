@@ -48,18 +48,22 @@ module Layout {
         return _sub;
     }
 
+    // Clearance around the subscreen (the lens bezel covers a few pixels
+    // beyond its bounding box).
+    const SUB_PAD = 4;
+
     //! First row below the subscreen (0 without one).
     function subBottom() as Number {
         var s = subscreen();
-        return s == null ? 0 : s[1] + s[3];
+        return s == null ? 0 : s[1] + s[3] + SUB_PAD;
     }
 
     //! Horizontal [left, right] free of the subscreen for content spanning
     //! rows top to bottom.
     function span(w as Number, top as Number, bottom as Number) as Array<Number> {
         var s = subscreen();
-        if (s != null && top < s[1] + s[3] && bottom > s[1]) {
-            return [0, s[0] - 2] as Array<Number>;
+        if (s != null && top < s[1] + s[3] + SUB_PAD && bottom > s[1]) {
+            return [0, s[0] - SUB_PAD] as Array<Number>;
         }
         return [0, w] as Array<Number>;
     }

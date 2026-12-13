@@ -51,7 +51,7 @@ class DataView extends WatchUi.View {
         } else if (DrawUtil.before(m.lapAlertUntil)) {
             drawLapAlert(dc, m);
         } else {
-            drawDataScreen(dc, m);
+            drawDataScreen(dc, m, true);
         }
         drawSubscreen(dc, m);
         if (DrawUtil.before(m.flashUntil)) {
@@ -124,7 +124,7 @@ class DataView extends WatchUi.View {
     //! Text is placed with VCENTER at the measured cap-height center; on
     //! this device VCENTER lands within a pixel of the cap center.
     private function drawReady(dc as Graphics.Dc, m as ActivityModel) as Void {
-        drawDataScreen(dc, m);
+        drawDataScreen(dc, m, false);
 
         var w = dc.getWidth();
         var h = dc.getHeight();
@@ -147,7 +147,9 @@ class DataView extends WatchUi.View {
             // drawHeart's shape is 0.875 x size tall and its visual center
             // sits size / 16 below cy.
             var size = (Layout.scale(h, 25) / 0.875).toNumber();
-            DrawUtil.drawHeart(dc, cx, Layout.scale(h, 59) - size / 16, size, Graphics.COLOR_WHITE);
+            var heartY = Layout.scale(h, 59);
+            DrawUtil.drawHeart(dc, Layout.cx(w, heartY - size / 2, heartY + size / 2, cx),
+                heartY - size / 16, size, Graphics.COLOR_WHITE);
         }
     }
 
@@ -236,7 +238,9 @@ class DataView extends WatchUi.View {
     //              NN                 value centered 0.85
     // ------------------------------------------------------------------
 
-    private function drawDataScreen(dc as Graphics.Dc, m as ActivityModel) as Void {
+    //! showTop: false under the start banner, which covers the top field
+    //! (on small screens its value would peek out below the banner).
+    private function drawDataScreen(dc as Graphics.Dc, m as ActivityModel, showTop as Boolean) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
@@ -250,7 +254,10 @@ class DataView extends WatchUi.View {
         dc.setPenWidth(Layout.thickness(w, 2));
         dc.drawLine(0, y1, w, y1);
         dc.drawLine(0, y2, w, y2);
-        dc.drawLine(cx, y1, cx, y2);
+        var stress = m.stressSupported();
+        if (stress) {
+            dc.drawLine(cx, y1, cx, y2);
+        }
         dc.setPenWidth(1);
 
         // Top: respiration rate. Built-in: label capitals on rows 28-38,
@@ -258,23 +265,28 @@ class DataView extends WatchUi.View {
         var topTop = Layout.scale(h, 43);
         var topBottom = Layout.scale(h, 97);
         var labelTop = Layout.scale(h, 26);
-        DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), label(:resp), Layout.scale(h, 33),
-            DrawUtil.formatRateWhole(m.respRate), [topTop, topBottom],
-            Layout.room(w, labelTop, topBottom, DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16)), text, text);
+        if (showTop) {
+            DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), label(:resp), Layout.scale(h, 33),
+                DrawUtil.formatRateWhole(m.respRate), [topTop, topBottom],
+                Layout.room(w, labelTop, topBottom, DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16)), text, text);
+        }
 
-        // Middle left: timer
-        var halfW = DrawUtil.widthAt(dc, y1) / 2;
+        // Middle: timer on the left and stress on the right, or the timer
+        // across the whole row (3-field layout) on watches without stress.
+        var rowW = DrawUtil.widthAt(dc, y1);
+        var halfW = rowW / 2;
         var midLabelY = (h * 0.414).toNumber();
         var midBand = [(h * 0.455).toNumber(), (h * 0.61).toNumber()];
-        var leftX = cx - halfW / 2;
-        var midW = halfW - Layout.scale(w, 8);
+        var leftX = stress ? cx - halfW / 2 : cx;
+        var midW = stress ? halfW - Layout.scale(w, 8) : rowW - Layout.scale(w, 16);
         DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, midW, text, text);
         DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
             midW, Theme.dataText());
 
-        // Middle right: stress
-        DrawUtil.drawField(dc, cx + halfW / 2, label(:stress), midLabelY,
-            DrawUtil.formatNumber(m.stressScore), midBand, midW, text, text);
+        if (stress) {
+            DrawUtil.drawField(dc, cx + halfW / 2, label(:stress), midLabelY,
+                DrawUtil.formatNumber(m.stressScore), midBand, midW, text, text);
+        }
 
         // Bottom: heart rate, label above a large value
         var botTop = (h * 0.72).toNumber();
