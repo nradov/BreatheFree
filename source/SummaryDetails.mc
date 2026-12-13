@@ -188,8 +188,19 @@ class AllStatsView extends WatchUi.View {
         for (var i = 0; i < count && first + i < _rows.size(); i++) {
             var row = _rows[first + i];
             var y = y0 + pitch * i;
-            SummaryStyle.text(dc, Layout.scale(w, 138), y, Graphics.FONT_SMALL, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
-            SummaryStyle.text(dc, Layout.scale(w, 152), y, Graphics.FONT_SMALL, row[1], Graphics.TEXT_JUSTIFY_LEFT);
+            // Shrink a label or value that would run off the round edge
+            var labelRight = Layout.scale(w, 138);
+            var valueLeft = Layout.scale(w, 152);
+            var half = DrawUtil.widthAt(dc, y) / 2;
+            var margin = Layout.scale(w, 4);
+            var labelFont = DrawUtil.fitTextFont(dc, row[0], labelRight - (w / 2 - half) - margin, Graphics.FONT_SMALL);
+            var valueRight = Layout.span(w, y - pitch / 2, y + pitch / 2)[1];
+            if (w / 2 + half < valueRight) {
+                valueRight = w / 2 + half;
+            }
+            var valueFont = DrawUtil.fitTextFont(dc, row[1], valueRight - valueLeft - margin, Graphics.FONT_SMALL);
+            SummaryStyle.text(dc, labelRight, y, labelFont, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
+            SummaryStyle.text(dc, valueLeft, y, valueFont, row[1], Graphics.TEXT_JUSTIFY_LEFT);
         }
         SummaryStyle.arrows(dc, _page > 0, _page < lastPage());
     }
