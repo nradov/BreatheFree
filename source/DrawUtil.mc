@@ -64,7 +64,9 @@ module DrawUtil {
     // about 51% of the font height; text-font digits about 62% (Descent
     // Mk2 simulator: FONT_LARGE digits 25.6 px).
     // Older watches (fēnix 5 Plus series, Forerunner 945) have number fonts
-    // without that padding: digits fill about 75% of the height. Chosen at
+    // without that padding: digits fill about 84% of the height (fēnix 5S
+    // Plus simulator); 0.80 errs slightly low so a font just over the
+    // band isn't chosen. Chosen at
     // build time with the "paddedfonts" / "tightfonts" annotations in
     // monkey.jungle.
     const TEXT_DIGIT_RATIO = 0.62;
@@ -76,7 +78,7 @@ module DrawUtil {
 
     (:tightfonts)
     function numberDigitRatio() as Float {
-        return 0.75;
+        return 0.80;
     }
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {

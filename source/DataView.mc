@@ -277,8 +277,22 @@ class DataView extends WatchUi.View {
         // across the whole row (3-field layout) on watches without stress.
         var rowW = DrawUtil.widthAt(dc, y1);
         var halfW = rowW / 2;
+        // Labels keep clear of the lines and values keep clear of the
+        // labels on watches with taller small fonts than the Mk2 (fēnix 5
+        // Plus series); the value band shrinks instead.
+        var cap = DrawUtil.digitHeight(dc, Graphics.FONT_XTINY);
+        var gap = Layout.scale(h, 4);
+        if (gap < 2) {
+            gap = 2;
+        }
         var midLabelY = (h * 0.414).toNumber();
+        if (midLabelY < y1 + gap + cap / 2) {
+            midLabelY = y1 + gap + cap / 2;
+        }
         var midBand = [Layout.scale(h, 131), Layout.scale(h, 167)];
+        if (midBand[0] < midLabelY + cap / 2 + gap) {
+            midBand[0] = midLabelY + cap / 2 + gap;
+        }
         var leftX = stress ? cx - halfW / 2 : cx;
         var midW = stress ? halfW - Layout.scale(w, 8) : rowW - Layout.scale(w, 16);
         DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, midW, text, text);
@@ -291,10 +305,17 @@ class DataView extends WatchUi.View {
         }
 
         // Bottom: heart rate, label above a large value
+        var botLabelY = (h * 0.679).toNumber();
+        if (botLabelY < y2 + gap + cap / 2) {
+            botLabelY = y2 + gap + cap / 2;
+        }
         var botTop = Layout.scale(h, 202);
+        if (botTop < botLabelY + cap / 2 + gap) {
+            botTop = botLabelY + cap / 2 + gap;
+        }
         var botBottom = Layout.scale(h, 251);
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
-        DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
+        DrawUtil.drawField(dc, cx, label(:hr), botLabelY, hrText,
             [botTop, botBottom], DrawUtil.widthAt(dc, botBottom) - Layout.scale(w, 8), text, text);
 
         // While stopped, the built-in profiles keep the TIMER label and show
