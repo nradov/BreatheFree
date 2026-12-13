@@ -210,10 +210,29 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // On some watches (Venu Sq 2) the START button doesn't arrive as
+    // onSelect, so START is handled in onKey, like the other screens, and a
+    // tap opens the menu on touch screens.
     function onSelect() as Boolean {
+        return false;
+    }
+
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
+            openMenu();
+            return true;
+        }
+        return false;
+    }
+
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        openMenu();
+        return true;
+    }
+
+    private function openMenu() as Void {
         var menu = new SummaryMenuView(_view);
         WatchUi.pushView(menu, new SummaryMenuDelegate(menu), WatchUi.SLIDE_LEFT);
-        return true;
     }
 
     function onBack() as Boolean {

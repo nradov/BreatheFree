@@ -72,12 +72,30 @@ class DetailDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    //! START on the Laps list opens the selected lap's summary.
+    //! START (or a tap) on the Laps list opens the selected lap's summary.
+    //! START is handled in onKey: on some watches it doesn't arrive as
+    //! onSelect.
     function onSelect() as Boolean {
+        return false;
+    }
+
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
+            openLap();
+            return true;
+        }
+        return false;
+    }
+
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        openLap();
+        return true;
+    }
+
+    private function openLap() as Void {
         if (_view instanceof LapsView) {
             (_view as LapsView).openSelected();
         }
-        return true;
     }
 
     function onBack() as Boolean {
