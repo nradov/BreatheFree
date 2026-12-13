@@ -223,7 +223,7 @@ class DataView extends WatchUi.View {
         // value centered on row 70.
         var topTop = (h * 43 / 280.0).toNumber();
         DrawUtil.drawField(dc, cx, label(:resp), (h * 33 / 280.0).toNumber(),
-            DrawUtil.formatRate(m.respRate), [topTop, (h * 97 / 280.0).toNumber()],
+            DrawUtil.formatRateWhole(m.respRate), [topTop, (h * 97 / 280.0).toNumber()],
             DrawUtil.widthAt(dc, topTop) - 16, text, text);
 
         // Middle left: timer

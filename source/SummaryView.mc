@@ -123,9 +123,9 @@ class SummaryView extends WatchUi.View {
         center(dc, left, sx(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMin), Graphics.COLOR_WHITE);
         center(dc, right, sx(h, 157.5), Graphics.FONT_SMALL, str(Rez.Strings.LabelMax), Graphics.COLOR_WHITE);
         center(dc, left, sx(h, 194.5), Graphics.FONT_MEDIUM,
-            DrawUtil.formatRate(s[:minRate] as Float or Null), Graphics.COLOR_WHITE);
+            DrawUtil.formatRateWhole(s[:minRate] as Float or Null), Graphics.COLOR_WHITE);
         center(dc, right, sx(h, 194.5), Graphics.FONT_MEDIUM,
-            DrawUtil.formatRate(s[:maxRate] as Float or Null), Graphics.COLOR_WHITE);
+            DrawUtil.formatRateWhole(s[:maxRate] as Float or Null), Graphics.COLOR_WHITE);
     }
 
     //! Orange lungs icon in place of the built-in activity icon.
@@ -339,8 +339,8 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
             [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null) + bpm],
             [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null) + bpm],
             [str(Rez.Strings.StatAvgResp), DrawUtil.formatRate(s[:avgRate] as Float or Null) + brpm],
-            [str(Rez.Strings.StatMinResp), DrawUtil.formatRate(s[:minRate] as Float or Null) + brpm],
-            [str(Rez.Strings.StatMaxResp), DrawUtil.formatRate(s[:maxRate] as Float or Null) + brpm],
+            [str(Rez.Strings.StatMinResp), DrawUtil.formatRateWhole(s[:minRate] as Float or Null) + brpm],
+            [str(Rez.Strings.StatMaxResp), DrawUtil.formatRateWhole(s[:maxRate] as Float or Null) + brpm],
             [str(Rez.Strings.StatAerobic), SummaryStyle.formatTe(s[:aerobicTe] as Float or Null)],
             [str(Rez.Strings.StatAnaerobic), SummaryStyle.formatTe(s[:anaerobicTe] as Float or Null)]
         ] as Array<Array<String>>;

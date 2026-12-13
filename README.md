@@ -38,8 +38,8 @@ On touch watches, screen taps and swipe-right are ignored during an activity so 
 
 ## How respiration rate is measured
 
-- **Resp Rate** is the watch's own estimate, `Toybox.ActivityMonitor.Info.respirationRate` (API 3.3.0+). It shows `-----` while the watch has no value.
-- **Avg Resp** (in the stop menu, summary and Garmin Connect) is the time-weighted average of that value while the timer is running.
+- **Resp Rate** is the watch's own estimate, `Toybox.ActivityMonitor.Info.respirationRate` (API 3.3.0+), a whole number of breaths per minute. It shows `-----` while the watch has no value. Min and max are shown as whole numbers too.
+- **Avg Resp** (in the stop menu, summary and Garmin Connect) is the time-weighted average of that value while the timer is running, shown with one decimal.
 
 **Limitations**
 - Garmin developers have reported on the Connect IQ forum that `respirationRate` can read unusually low (4–5 brpm) during Breathing-type activities. If you see this, try the Strength Training type to compare.

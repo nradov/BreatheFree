@@ -42,7 +42,7 @@ def text(t,x,y,size,bold=True,anchor="c",rgb=(0,0,0)):
     X = x-tw/2-xb if anchor=="c" else (x-tw-xb if anchor=="r" else x-xb)
     c.set_source_rgb(*rgb); c.move_to(X, y-(yb+th/2)); c.show_text(t)
 text("RESP. RATE",sx(140),sy(33),11*sc)
-text("6.0",sx(140),sy(68),46*sc)
+text("6",sx(140),sy(68),46*sc)
 text("TIMER",sx(72),sy(116),10.5*sc); text("12:30",sx(72),sy(148),33*sc)
 text("STRESS",sx(210),sy(116),10.5*sc); text("14",sx(210),sy(148),33*sc)
 text("HEART RATE",sx(140),sy(190),11*sc); text("58",sx(140),sy(236),60*sc)

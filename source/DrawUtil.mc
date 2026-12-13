@@ -208,16 +208,22 @@ module DrawUtil {
         return (total / 60).format("%d") + ":" + (total % 60).format("%02d") + "." + ((ms % 1000) / 100).format("%d");
     }
 
-    //! Breaths per minute: one decimal below 10 (slow paced breathing),
-    //! whole numbers above.
+    //! A respiration rate as reported by the watch
+    //! (ActivityMonitor.Info.respirationRate is a whole number): no decimals.
+    function formatRateWhole(rate as Float or Null) as String {
+        if (rate == null) {
+            return EMPTY;
+        }
+        return (rate + 0.5).toNumber().format("%d");
+    }
+
+    //! An averaged respiration rate, which can fall between whole numbers:
+    //! one decimal.
     function formatRate(rate as Float or Null) as String {
         if (rate == null) {
             return EMPTY;
         }
-        if (rate < 9.95) {
-            return rate.format("%.1f");
-        }
-        return (rate + 0.5).toNumber().format("%d");
+        return rate.format("%.1f");
     }
 
     function formatNumber(value as Number or Null) as String {
