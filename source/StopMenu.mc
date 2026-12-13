@@ -9,7 +9,8 @@ import Toybox.WatchUi;
 //!   - black header across the top half, white list below
 //!   - focused item 20.7% of the height, large bold text, centered at 60%
 //!   - full-width 2 px black divider under each item
-//!   - next item in smaller text
+//!   - next item in smaller text (20 px capitals; FONT_SMALL is the
+//!     closest system font)
 //!   - small down arrow (5.7% wide) at 93% of the height, always shown
 //!     (the list wraps), even on the last item
 //!   - the stop menu (not the Discard? prompt) has a 6 px red ring
@@ -81,7 +82,7 @@ class ActivityMenuItem extends WatchUi.CustomMenuItem {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
         dc.fillRectangle(0, 0, w, ih);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, ih / 2, focused ? Graphics.FONT_LARGE : Graphics.FONT_MEDIUM, _label,
+        dc.drawText(w / 2, ih / 2, focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL, _label,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         // Divider under every item, including the last one.
         dc.setPenWidth(2);

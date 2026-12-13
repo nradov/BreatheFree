@@ -62,8 +62,14 @@ class DataView extends WatchUi.View {
     // ------------------------------------------------------------------
 
     //! Like the built-in profiles: the data screen is already showing, under
-    //! a black banner at the top that alternates every few seconds between
-    //! battery + sensor status and an "Options" hint for the UP button.
+    //! a black banner at the top. Measured from the built-in Cardio start
+    //! screen on a 280 x 280 Descent Mk2 (pixel values in comments):
+    //!   - banner bottom edge at row 89
+    //!   - line 1 alternates between the battery (icon + percentage) and
+    //!     "\u25B2 Options"
+    //!   - line 2, always shown: the sensor icons, flashing while searching
+    //! Text is placed with VCENTER at the measured cap-height center; on
+    //! this device VCENTER lands within a pixel of the cap center.
     private function drawReady(dc as Graphics.Dc, m as ActivityModel) as Void {
         drawDataScreen(dc, m);
 
@@ -71,73 +77,84 @@ class DataView extends WatchUi.View {
         var h = dc.getHeight();
         var cx = w / 2;
 
-        // Banner: black band across the top with a straight lower edge.
-        // Proportions are measured from the built-in Cardio start screen
-        // (edge at 32% of the height).
-        var edge = (h * 0.32).toNumber();
+        // Banner: rows 0-88 black
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(0, 0, w, edge);
+        dc.fillRectangle(0, 0, w, px(h, 89));
 
         if (DrawUtil.phase(BANNER_MS, 2) == 0) {
-            drawStatus(dc, m, cx, h);
+            drawBattery(dc, w, h);
         } else {
-            // Up arrow + "Options", one line centered at 12% of the height
-            var text = label(:options);
-            var font = Graphics.FONT_MEDIUM;
-            var textW = dc.getTextWidthInPixels(text, font);
-            var size = (h * 0.035).toNumber();  // arrow half-width
-            if (size < 3) {
-                size = 3;
-            }
-            var y = (h * 0.12).toNumber();
-            var left = cx - (textW + size * 2 + 2) / 2;
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon([[left, y + size / 2], [left + size * 2, y + size / 2], [left + size, y - size]]);
-            dc.drawText(left + size * 2 + 2, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawOptions(dc, cx, w, h);
+        }
+
+        // Line 2: sensor icons, 25 px tall, centered on row 59. BreatheFree
+        // only uses the heart-rate sensor. Like the built-in icons, it
+        // flashes while the sensor is searching and stays on once found.
+        if (m.hasHeartRate() || DrawUtil.phase(1000, 2) == 0) {
+            // drawHeart's shape is 0.875 x size tall and its visual center
+            // sits size / 16 below cy.
+            var size = (px(h, 25) / 0.875).toNumber();
+            DrawUtil.drawHeart(dc, cx, px(h, 59) - size / 16, size, Graphics.COLOR_WHITE);
         }
     }
 
     const BANNER_MS = 3000;
 
-    //! Battery level, then the connected-sensor icons (heart rate). The
-    //! heart flashes while heart rate is still being found.
-    private function drawStatus(dc as Graphics.Dc, m as ActivityModel, cx as Number, h as Number) as Void {
-        var battery = System.getSystemStats().battery;
-        var pct = (battery + 0.5).toNumber();
-        var text = pct.format("%d") + "%";
-        var font = Graphics.FONT_TINY;
-        var textW = dc.getTextWidthInPixels(text, font);
+    //! Scale a pixel position measured on the 280 px built-in screen.
+    private function px(size as Number, value as Number) as Number {
+        return (size * value / 280.0 + 0.5).toNumber();
+    }
 
-        // Battery icon and percentage on one line centered at 11% of the
-        // height; the icon is about 9% of the width.
-        var bw = (h * 0.086).toNumber();
-        var bh = (h * 0.05).toNumber();
-        if (bh < 6) {
-            bh = 6;
+    //! Battery line. Built-in: 30 x 15 icon at x 105-134, y 25-39, 1 px
+    //! white outline, 1 px black gap, green fill (rows 27-37); 1 x 9 px nub
+    //! at x 136 after a 1 px gap; percentage (15 px digits) starting at
+    //! x 147. The icon's left edge stays fixed whatever the text width.
+    private function drawBattery(dc as Graphics.Dc, w as Number, h as Number) as Void {
+        var battery = System.getSystemStats().battery;
+        var text = (battery + 0.5).toNumber().format("%d") + "%";
+
+        var left = px(w, 105);
+        var top = px(h, 25);
+        var bw = px(w, 30);
+        var bh = px(h, 15);
+        var nubH = px(h, 9);
+        var nubW = px(w, 1);
+        if (nubW < 1) {
+            nubW = 1;
         }
-        var gap = 5;
-        var y = (h * 0.115).toNumber();
-        var left = cx - (bw + 3 + gap + textW) / 2;
-        var top = y - bh / 2;
+
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(left, top, bw, bh);
-        dc.fillRectangle(left + bw, top + bh / 4, 3, bh / 2);
-        var fill = ((bw - 4) * battery / 100.0).toNumber();
+        dc.fillRectangle(left + bw + 1, top + (bh - nubH) / 2, nubW, nubH);
+        var fill = ((bw - 4) * battery / 100.0 + 0.5).toNumber();
         if (fill > 0) {
             dc.setColor(battery <= 15 ? Graphics.COLOR_RED : COLOR_BATTERY, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left + 2, top + 2, fill, bh - 4);
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + bw + 3 + gap, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        // Sensor icons on a second line centered at 21% of the height
-        var found = m.hasHeartRate();
-        var visible = found || DrawUtil.phase(1000, 2) == 0;
-        if (visible) {
-            var size = (h * 0.086).toNumber();
-            DrawUtil.drawHeart(dc, cx, (h * 0.21).toNumber(), size,
-                found ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY);
-        }
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(px(w, 147), top + bh / 2, Graphics.FONT_TINY, text,
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    //! "Options" line. Built-in: 17 x 8 px up arrow (x 93-109, y 27-34),
+    //! 2 px gap, then "Options" with 18 px capitals (rows 22-39); the whole
+    //! line centered horizontally.
+    private function drawOptions(dc as Graphics.Dc, cx as Number, w as Number, h as Number) as Void {
+        var text = label(:options);
+        var font = Graphics.FONT_SMALL;
+        var textW = dc.getTextWidthInPixels(text, font);
+        var aw = px(w, 17);
+        var ah = px(h, 8);
+        var gap = px(w, 2);
+        var left = cx - (aw + gap + textW) / 2;
+        var capCenter = px(h, 30);  // rows 22-39
+        var aTop = capCenter - ah / 2;
+
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[left, aTop + ah], [left + aw, aTop + ah], [left + aw / 2, aTop]]);
+        dc.drawText(left + aw + gap, capCenter, font, text,
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ------------------------------------------------------------------
