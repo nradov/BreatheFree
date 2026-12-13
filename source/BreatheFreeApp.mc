@@ -11,6 +11,7 @@ class BreatheFreeApp extends Application.AppBase {
     }
 
     function onStart(state as Dictionary or Null) as Void {
+        Theme.refresh();
         var m = new ActivityModel();
         model = m;
         m.startSensors();
@@ -33,6 +34,7 @@ class BreatheFreeApp extends Application.AppBase {
         if (m != null) {
             m.reloadSettings();
         }
+        Theme.refresh();
         WatchUi.requestUpdate();
     }
 }

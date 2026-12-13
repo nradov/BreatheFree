@@ -263,7 +263,7 @@ class SummaryMenuView extends WatchUi.View {
         _summary.drawPage(dc);
 
         var panelX = Layout.scale(w, 64);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiPanel(), Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(panelX, 0, w - panelX, h);
 
         var cy = Layout.scale(h, 139);
@@ -271,7 +271,7 @@ class SummaryMenuView extends WatchUi.View {
         var textX = Layout.scale(w, 76);
 
         // Selection bar
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(Layout.scale(w, 67), cy - Layout.scale(h, 20), Layout.scale(w, 4), Layout.scale(h, 40));
 
         for (var i = 0; i < _ids.size(); i++) {
@@ -280,7 +280,7 @@ class SummaryMenuView extends WatchUi.View {
                 continue;
             }
             var focused = i == _focus;
-            dc.setColor(focused ? Graphics.COLOR_BLACK : 0x555555, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(focused ? Theme.uiText() : Theme.uiSubtle(), Graphics.COLOR_TRANSPARENT);
             // Fit between the text start and the screen edge at this row
             var rightEdge = w / 2 + DrawUtil.widthAt(dc, y) / 2;
             var font = DrawUtil.fitTextFont(dc, _labels[i], rightEdge - textX - Layout.scale(w, 8),

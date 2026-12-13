@@ -5,21 +5,19 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 //! Detail screens opened from the summary menu, matching the built-in
-//! Cardio ones: white background, black text. Positions are measured on
+//! Cardio ones: white background, black text (black / white on AMOLED). Positions are measured on
 //! the 280 x 280 Descent Mk2 screen and scaled with Layout.scale().
 module SummaryStyle {
-    const TEXT = Graphics.COLOR_BLACK;
-    const BG = Graphics.COLOR_WHITE;
     const GAUGE_GREY = 0xA7A7A7;
 
     function clear(dc as Graphics.Dc) as Void {
-        dc.setColor(TEXT, BG);
+        dc.setColor(Theme.uiText(), Theme.uiBg());
         dc.clear();
     }
 
     function text(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.FontType,
             value as String, justify as Number) as Void {
-        dc.setColor(TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, value, justify | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -30,7 +28,7 @@ module SummaryStyle {
         var cx = w / 2;
         var half = Layout.scale(w, 8);
         var tall = Layout.scale(h, 8);
-        dc.setColor(TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         if (up) {
             var top = Layout.scale(h, 12);
             dc.fillPolygon([[cx - half, top + tall], [cx + half, top + tall], [cx, top]]);
@@ -327,7 +325,7 @@ class HeartRateZonesView extends WatchUi.View {
                 dc.fillRectangle(barX, rowY - Layout.scale(h, 12.5), len, Layout.scale(h, 25));
             }
         }
-        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(lineX, Layout.scale(h, 76), Layout.thickness(w, 1), Layout.scale(h, 168));
     }
 }
@@ -380,7 +378,7 @@ class LapsView extends WatchUi.View {
             var lap = laps[_top + i];
             var y = Layout.scale(h, 71.5 + 29 * i);
             if (_top + i == _selected) {
-                dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(Layout.thickness(w, 2));
                 dc.drawRoundedRectangle(Layout.scale(w, 28), y - Layout.scale(h, 13.5), Layout.scale(w, 224), Layout.scale(h, 28), Layout.scale(h, 13));
                 dc.setPenWidth(1);
@@ -421,7 +419,7 @@ class LapsView extends WatchUi.View {
 
     private function drawStopwatch(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {
         var r = size * 7 / 16;
-        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(size / 9 < 1 ? 1 : size / 9);
         dc.drawCircle(cx, cy + size / 16, r);
         dc.drawLine(cx, cy + size / 16, cx + r / 2, cy - r / 3);

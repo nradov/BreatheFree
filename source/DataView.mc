@@ -7,10 +7,9 @@ import Toybox.WatchUi;
 //! Styled after the built-in activity profiles: white background, black
 //! labels and values, fields separated by orange lines.
 class DataView extends WatchUi.View {
-    // Colors sampled from the built-in Cardio data screen: white background,
-    // black labels and values, orange separator lines.
-    const COLOR_BG = Graphics.COLOR_WHITE;
-    const COLOR_TEXT = Graphics.COLOR_BLACK;
+    // Colors sampled from the built-in Cardio data screen: background and
+    // text from Theme (white/black by default, black/white on AMOLED or with
+    // Background Color set to Black), orange separator lines.
     const COLOR_SEPARATOR = 0xBF6B3D;
     // Battery fill in the start banner (sampled: 0,173,0).
     const COLOR_BATTERY = Graphics.COLOR_DK_GREEN;
@@ -44,7 +43,7 @@ class DataView extends WatchUi.View {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
-        dc.setColor(COLOR_TEXT, COLOR_BG);
+        dc.setColor(Theme.dataText(), Theme.dataBg());
         dc.clear();
         var m = getModel();
         if (m.state == STATE_READY) {
@@ -170,20 +169,26 @@ class DataView extends WatchUi.View {
 
     //! "Options" line. Built-in: 17 x 8 px up arrow (x 93-109, y 27-34),
     //! 2 px gap, then "Options" with 18 px capitals (rows 22-39); the whole
-    //! line centered horizontally.
+    //! line centered horizontally. Touch watches without an UP button reach
+    //! options by swiping right, so the arrow points right there.
     private function drawOptions(dc as Graphics.Dc, cx as Number, w as Number, h as Number) as Void {
         var text = label(:options);
         var font = Graphics.FONT_SMALL;
         var textW = dc.getTextWidthInPixels(text, font);
-        var aw = Layout.scale(w, 17);
-        var ah = Layout.scale(h, 8);
+        var up = Theme.hasUpButton();
+        var aw = up ? Layout.scale(w, 17) : Layout.scale(w, 8);
+        var ah = up ? Layout.scale(h, 8) : Layout.scale(h, 17);
         var gap = Layout.scale(w, 2);
         var left = cx - (aw + gap + textW) / 2;
         var capCenter = Layout.scale(h, 30);  // rows 22-39
         var aTop = capCenter - ah / 2;
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[left, aTop + ah], [left + aw, aTop + ah], [left + aw / 2, aTop]]);
+        if (up) {
+            dc.fillPolygon([[left, aTop + ah], [left + aw, aTop + ah], [left + aw / 2, aTop]]);
+        } else {
+            dc.fillPolygon([[left, aTop], [left, aTop + ah], [left + aw, capCenter]]);
+        }
         dc.drawText(left + aw + gap, capCenter, font, text,
             Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -204,7 +209,7 @@ class DataView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        var text = COLOR_TEXT;
+        var text = Theme.dataText();
 
         var y1 = (h * 0.355).toNumber();
         var y2 = (h * 0.643).toNumber();
@@ -232,7 +237,7 @@ class DataView extends WatchUi.View {
         var midW = halfW - Layout.scale(w, 8);
         DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, midW, text, text);
         DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
-            midW, COLOR_TEXT);
+            midW, Theme.dataText());
 
         // Middle right: stress
         DrawUtil.drawField(dc, cx + halfW / 2, label(:stress), midLabelY,
@@ -265,7 +270,7 @@ class DataView extends WatchUi.View {
         var h = dc.getHeight();
         var cx = w / 2;
         var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        var text = COLOR_TEXT;
+        var text = Theme.dataText();
 
         dc.setColor(text, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.15).toNumber(), Graphics.FONT_SMALL,

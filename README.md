@@ -8,15 +8,16 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 
 ## Features
 
-- Data screens styled like the built-in Cardio profile: white background, black labels and values, orange separator lines, small upper-case labels.
+- Data screens styled like the built-in Cardio profile: white background with black labels and values (black with white on AMOLED watches, or with Background Color set to Black), orange separator lines, small upper-case labels.
 - **One data screen** in the built-in 4-field layout: Resp Rate on top, Timer | Stress in the middle, Heart Rate at the bottom. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+) and shows `-----` on watches without it. Before start and while stopped the timer shows hundredths as a small superscript, like the built-in Timer field.
 - **Laps:** BACK/LAP records a new lap. As on the built-in profiles, a lap banner shows the lap number with the last lap time and the total time, along with a tone and vibration.
 - **Start/stop feedback** like the built-in profiles: when the timer starts or resumes, a green ring around the display for 2 seconds and a large green right arrow for a second; when it stops, a red square (80 px with a black border on a 280 px screen) with the red ring, then the stop menu.
 - **Stop menu** like the built-in profiles: a red ring around the display, a black header rotating through Time, Heart Rate, Avg Resp and Total Calories, and a white Resume / Save / Discard list (focused item large, next item smaller, a full-width line under every item including the last, and a down arrow). Discard asks "Discard?" with No / Yes in the same style. BACK from the stop menu returns to the data screen with the red ring around it (the TIMER label stays); after 10 seconds without input the stop menu comes back, and after 30 minutes stopped the activity is saved automatically, as on the built-in profiles.
 - **Start screen** like the built-in profiles: the data screen is already showing, under a black banner across the top that alternates between battery level + heart-rate sensor status (the heart flashes until heart rate is found) and an "▲ Options" hint.
 - **Summary** after Save, like the built-in profiles: three pages switched with UP/DOWN (time, avg heart rate and calories; training effect; respiration: avg, min and max). START slides in a menu from the right: Done, All Stats (scrolling list of totals), Training Effect (overview plus aerobic and anaerobic pages with the benefit), Heart Rate (time in zones), Laps (time and average heart rate per lap; START on a lap opens its summary), Delete. These detail screens use the built-in white style. The activity file is written on Done (or BACK, or leaving the app); Delete asks "Delete activity?" and discards it.
-- **Settings:** press UP (Options) or hold MENU on the start screen, or use the Connect IQ phone app.
+- **Settings:** press UP (Options) or hold MENU on the start screen — on touch watches without an UP button (Venu, vívoactive), swipe right — or use the Connect IQ phone app.
   - *Activity Type:* **Breathwork** (default) or **Strength Training**. Use Strength Training for IMT devices such as POWERbreathe.
+  - *Background Color:* **Default**, **White** or **Black**, like the built-in setting. Default is white on memory-in-pixel screens such as the Descent Mk2 and black on AMOLED screens (Venu, epix, Forerunner 265/965…), where white backgrounds cost battery. Menus and summary detail screens follow the display type (white lists on MIP, black on AMOLED).
 - **Garmin Connect data:** a respiration-rate chart, avg respiration rate in the summary, and avg respiration rate per lap in the Laps table. These are FIT developer fields.
 
 ### How activities are saved
@@ -32,7 +33,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 |---|---|---|---|
 | START/STOP | Start | Stop and open the menu | Resume |
 | BACK/LAP | Exit app | **New lap** | Open the menu |
-| UP, or hold MENU | Settings (Options) | – | – |
+| UP, or hold MENU (swipe right on touch watches without UP) | Settings (Options) | – | – |
 
 On touch watches, screen taps and swipe-right are ignored during an activity so it can't be ended by accident. Use the buttons instead.
 
@@ -81,6 +82,7 @@ source/
   SettingsMenu.mc            on-watch settings
   SummaryView.mc             post-save summary pages and summary menu
   SummaryDetails.mc          All Stats, Training Effect, Heart Rate and Laps screens
+  Theme.mc                   colours for the device and the Background Color setting; UP-button detection
   Layout.mc                  scales positions measured on the 280 px reference screen to the actual screen
   DrawUtil.mc                drawing and formatting helpers
 ```

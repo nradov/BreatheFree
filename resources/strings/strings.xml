@@ -33,6 +33,10 @@
     <!-- Settings -->
     <string id="SettingsTitle">Settings</string>
     <string id="SettingActivityType">Activity Type</string>
+    <string id="SettingBackground">Background Color</string>
+    <string id="BackgroundDefault">Default</string>
+    <string id="BackgroundWhite">White</string>
+    <string id="BackgroundBlack">Black</string>
 
     <!-- Summary pages -->
     <string id="UnitBpm">bpm</string>

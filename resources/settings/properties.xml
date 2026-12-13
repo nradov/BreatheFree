@@ -1,4 +1,6 @@
 <properties>
     <!-- 0 = Breathwork (default), 1 = Strength Training -->
     <property id="activityType" type="number">0</property>
+    <!-- 0 = device default (white, or black on AMOLED), 1 = White, 2 = Black -->
+    <property id="backgroundColor" type="number">0</property>
 </properties>

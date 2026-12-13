@@ -1,0 +1,84 @@
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+
+// Values of the "backgroundColor" setting.
+const BACKGROUND_DEFAULT = 0;  // white on memory-in-pixel screens, black on AMOLED
+const BACKGROUND_WHITE = 1;
+const BACKGROUND_BLACK = 2;
+
+//! Colours that depend on the device and on the Background Color setting.
+//!
+//! - Data screens (and the lap banner) follow the Background Color
+//!   setting, like the built-in activity profiles. Its default is white on
+//!   memory-in-pixel (MIP) displays and black on AMOLED displays, where
+//!   large white areas cost battery and Garmin's own activities are dark.
+//! - Menus and summary detail screens follow the display type: white
+//!   lists on MIP, as on the Descent Mk2, and black lists on AMOLED.
+module Theme {
+    var amoled as Boolean = false;
+    var dataDark as Boolean = false;
+
+    //! Re-read the device and the setting (at start-up and whenever the
+    //! setting changes).
+    function refresh() as Void {
+        var settings = System.getDeviceSettings();
+        // AMOLED displays are the ones that need burn-in protection.
+        amoled = (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
+        var choice = readBackground();
+        dataDark = choice == BACKGROUND_BLACK || (choice == BACKGROUND_DEFAULT && amoled);
+    }
+
+    function readBackground() as Number {
+        var value = null;
+        try {
+            value = Application.Properties.getValue("backgroundColor");
+        } catch (e) {
+            value = null;
+        }
+        if (value == BACKGROUND_WHITE || value == BACKGROUND_BLACK) {
+            return value as Number;
+        }
+        return BACKGROUND_DEFAULT;
+    }
+
+    //! Whether the device has an UP button. Touch watches without one
+    //! (Venu, vivoactive) reach activity options by swiping instead.
+    function hasUpButton() as Boolean {
+        var settings = System.getDeviceSettings();
+        if (settings has :inputButtons) {
+            return (settings.inputButtons & System.BUTTON_INPUT_UP) != 0;
+        }
+        return true;
+    }
+
+    // Data screens
+    function dataBg() as Number {
+        return dataDark ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
+    }
+
+    function dataText() as Number {
+        return dataDark ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
+    }
+
+    // Menus and summary detail screens
+    function uiBg() as Number {
+        return amoled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
+    }
+
+    function uiText() as Number {
+        return amoled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
+    }
+
+    //! Unselected menu items (built-in MIP: #555555).
+    function uiSubtle() as Number {
+        return amoled ? Graphics.COLOR_LT_GRAY : 0x555555;
+    }
+
+    //! Summary menu panel. On AMOLED a dark grey panel keeps it distinct
+    //! from the black summary page behind it.
+    function uiPanel() as Number {
+        return amoled ? 0x222222 : Graphics.COLOR_WHITE;
+    }
+}

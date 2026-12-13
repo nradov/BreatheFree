@@ -64,7 +64,7 @@ class MenuScreen extends WatchUi.View {
         var cx = w / 2;
         var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(Theme.uiText(), Theme.uiBg());
         dc.clear();
 
         // Header
@@ -74,7 +74,7 @@ class MenuScreen extends WatchUi.View {
         _header.draw(dc, headerH);
 
         // Selected item and the divider under it
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Theme.uiText(), Graphics.COLOR_TRANSPARENT);
         var focusY = Layout.scale(h, 168.5);
         var margin = Layout.scale(w, 16);
         dc.drawText(cx, focusY, DrawUtil.fitTextFont(dc, _labels[_focus],

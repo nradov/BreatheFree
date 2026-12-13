@@ -79,6 +79,12 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
         getModel().noteInput();
         if (swipeEvent.getDirection() == WatchUi.SWIPE_RIGHT) {
+            // Before start on touch watches without an UP button, swipe
+            // right opens Options (the BACK button still leaves the app).
+            if (getModel().state == STATE_READY && !Theme.hasUpButton()) {
+                SettingsMenu.show();
+                return true;
+            }
             return getModel().state != STATE_READY;
         }
         return false;
