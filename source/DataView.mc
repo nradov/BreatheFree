@@ -288,14 +288,11 @@ class DataView extends WatchUi.View {
                 DrawUtil.formatNumber(m.stressScore), midBand, midW, text, text);
         }
 
-        // Bottom: heart rate. The value band is the same height as the top
-        // field's (54 px on the 280 px reference), and sits the same
-        // distance below its label, so all values use the same font size.
-        var botTop = Layout.scale(h, 200);
-        var botBottom = Layout.scale(h, 254);
+        // Bottom: heart rate, label above a large value
+        var botTop = (h * 0.72).toNumber();
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
-            [botTop, botBottom], DrawUtil.widthAt(dc, botBottom) - Layout.scale(w, 16), text, text);
+            [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - Layout.scale(w, 8), text, text);
 
         // While stopped, the built-in profiles keep the TIMER label and show
         // the red ring around the display instead.
