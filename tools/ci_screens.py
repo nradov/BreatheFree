@@ -36,11 +36,20 @@ def capture(path):
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def start_simulator(sdk_bin):
+def start_simulator(sdk_bin, log_path):
+    """Starts the simulator and waits (up to 60 s) for its window."""
     env = dict(os.environ, DISPLAY=DISPLAY)
     sim = subprocess.Popen([str(sdk_bin / "simulator")], env=env,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(8)
+                           stdout=open(log_path, "w"), stderr=subprocess.STDOUT)
+    probe = Path("/tmp/bf-probe.png")
+    for _ in range(60):
+        time.sleep(1)
+        if sim.poll() is not None:
+            break
+        capture(probe)
+        if Image.open(probe).getbbox() is not None:
+            time.sleep(3)  # let it finish starting up
+            break
     return sim
 
 
@@ -76,7 +85,7 @@ def run_device(device, key, sdk_bin):
     if build.returncode != 0:
         return "build failed", []
 
-    sim = start_simulator(sdk_bin)
+    sim = start_simulator(sdk_bin, dev_out / "simulator.txt")
     shots = []  # (name, w, h, raw path)
     output = []
     status = "timeout"
