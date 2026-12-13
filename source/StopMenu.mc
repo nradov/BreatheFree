@@ -8,7 +8,7 @@ import Toybox.WatchUi;
 //! Cardio profile on a 280 x 280 Descent Mk2 screen:
 //!   - black header across the top half, white list below
 //!   - focused item 20.7% of the height, large bold text, centered at 60%
-//!   - black divider under each item, inset to 14%-86% of the width
+//!   - full-width 2 px black divider under each item
 //!   - next item in smaller text
 //!   - small down arrow (5.7% wide) at 93% of the height while more items
 //!     follow
@@ -77,7 +77,7 @@ class ActivityMenu extends WatchUi.CustomMenu {
 }
 
 //! One text entry: large text when focused, smaller otherwise, with a
-//! divider underneath.
+//! full-width divider underneath.
 class ActivityMenuItem extends WatchUi.CustomMenuItem {
     private var _label as String;
     private var _index as Number;
@@ -104,7 +104,7 @@ class ActivityMenuItem extends WatchUi.CustomMenuItem {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (!_last) {
             dc.setPenWidth(2);
-            dc.drawLine((w * 0.14).toNumber(), ih - 1, (w * 0.86).toNumber(), ih - 1);
+            dc.drawLine(0, ih - 1, w, ih - 1);
             dc.setPenWidth(1);
         }
     }
