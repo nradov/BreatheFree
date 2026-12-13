@@ -237,7 +237,8 @@ class TrainingEffectView extends WatchUi.View {
 //! Heart rate: red heart + average ("68 bpm") centered on row 46; time in
 //! zones 5 (top) to 1 right-aligned ending at x 84 on rows 92-224, 33 px
 //! apart; a 1 px vertical line at x 87 from row 76 to 244; a bar per zone
-//! to the right of the line, in the zone colour, scaled to the longest.
+//! to the right of the line, in the zone colour (zone 1 grey #AAAAAA),
+//! 26 px tall; the longest runs to the edge of the screen.
 class HeartRateZonesView extends WatchUi.View {
     function initialize() {
         View.initialize();
@@ -274,7 +275,7 @@ class HeartRateZonesView extends WatchUi.View {
             }
         }
         var lineX = sx(w, 87);
-        var barMax = sx(w, 230) - lineX;
+        var barMax = w - lineX;
         for (var i = 0; i < 5; i++) {
             var zone = 4 - i;  // zone 5 at the top
             var rowY = sx(h, 92 + 33 * i);
@@ -284,7 +285,7 @@ class HeartRateZonesView extends WatchUi.View {
             var len = (barMax * secs / longest).toNumber();
             if (len > 0) {
                 dc.setColor(colors[i] as Graphics.ColorType, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(lineX + 2, rowY - sx(h, 7), len, sx(h, 14));
+                dc.fillRectangle(lineX + 1, rowY - sx(h, 13), len, sx(h, 26));
             }
         }
         dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
@@ -293,14 +294,17 @@ class HeartRateZonesView extends WatchUi.View {
 }
 
 //! Laps. Built-in: stopwatch icon at x 121.5 and red heart at x 205.5,
-//! centered on row 38.5; one row per lap, the first inside a pill outline
-//! from x 20 to 261 and rows 58-85: lap number at x 65.5, time (tenths)
-//! at x 131.5 and average heart rate at x 215.5, text centered on row 72.
-//! Further laps follow 35 px apart; UP/DOWN scroll.
+//! centered on row 38.5; up to 6 laps visible, rows 29 px apart with text
+//! centered from row 71.5; lap number right-aligned to x 72, time (tenths)
+//! centered on x 131.5, average heart rate right-aligned to x 228. The
+//! selected lap has a pill outline (x 28-251, 28 px tall). UP/DOWN move the
+//! selection; the list scrolls to keep it visible, with an up arrow when
+//! laps are hidden above and a down arrow when laps are hidden below.
 class LapsView extends WatchUi.View {
-    const VISIBLE = 5;
+    const VISIBLE = 6;
 
-    private var _offset as Number = 0;
+    private var _selected as Number = 0;
+    private var _top as Number = 0;
 
     function initialize() {
         View.initialize();
@@ -308,12 +312,17 @@ class LapsView extends WatchUi.View {
 
     function move(step as Number) as Void {
         var n = getModel().laps.size();
-        _offset += step;
-        if (_offset > n - 1) {
-            _offset = n - 1;
+        _selected += step;
+        if (_selected > n - 1) {
+            _selected = n - 1;
         }
-        if (_offset < 0) {
-            _offset = 0;
+        if (_selected < 0) {
+            _selected = 0;
+        }
+        if (_selected < _top) {
+            _top = _selected;
+        } else if (_selected > _top + VISIBLE - 1) {
+            _top = _selected - VISIBLE + 1;
         }
         WatchUi.requestUpdate();
     }
@@ -321,29 +330,30 @@ class LapsView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var center = Graphics.TEXT_JUSTIFY_CENTER;
         SummaryStyle.clear(dc);
 
         drawStopwatch(dc, sx(w, 121.5), sx(h, 38.5), sx(h, 18));
         var heart = sx(h, 17);
         DrawUtil.drawHeart(dc, sx(w, 205.5), sx(h, 38) - heart / 16, heart, Graphics.COLOR_RED);
 
-        // Selected (top) lap in a pill outline
-        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawRoundedRectangle(sx(w, 21), sx(h, 58), sx(w, 240), sx(h, 27), sx(h, 13));
-        dc.setPenWidth(1);
-
         var laps = getModel().laps;
-        for (var i = 0; i < VISIBLE && _offset + i < laps.size(); i++) {
-            var lap = laps[_offset + i];
-            var y = sx(h, 72 + 35 * i);
-            SummaryStyle.text(dc, sx(w, 65.5), y, Graphics.FONT_SMALL, (lap[0] as Number).format("%d"), center);
+        for (var i = 0; i < VISIBLE && _top + i < laps.size(); i++) {
+            var lap = laps[_top + i];
+            var y = sx(h, 71.5 + 29 * i);
+            if (_top + i == _selected) {
+                dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(2);
+                dc.drawRoundedRectangle(sx(w, 28), y - sx(h, 13.5), sx(w, 224), sx(h, 28), sx(h, 13));
+                dc.setPenWidth(1);
+            }
+            SummaryStyle.text(dc, sx(w, 72), y, Graphics.FONT_SMALL,
+                (lap[0] as Number).format("%d"), Graphics.TEXT_JUSTIFY_RIGHT);
             SummaryStyle.text(dc, sx(w, 131.5), y, Graphics.FONT_SMALL,
-                DrawUtil.formatDurationTenths(lap[1] as Number), center);
-            SummaryStyle.text(dc, sx(w, 215.5), y, Graphics.FONT_SMALL,
-                DrawUtil.formatNumber(lap[3] as Number or Null), center);
+                DrawUtil.formatDurationTenths(lap[1] as Number), Graphics.TEXT_JUSTIFY_CENTER);
+            SummaryStyle.text(dc, sx(w, 228), y, Graphics.FONT_SMALL,
+                DrawUtil.formatNumber(lap[3] as Number or Null), Graphics.TEXT_JUSTIFY_RIGHT);
         }
+        SummaryStyle.arrows(dc, _top > 0, _top + VISIBLE < laps.size());
     }
 
     private function drawStopwatch(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {
