@@ -88,6 +88,9 @@ jobs:
             -out "$RUNNER_TEMP/key.der" -nocrypt
 
       - name: Build every watch
+        # "[skip build]" in the commit message skips this (for iterating on
+        # the screenshot tour)
+        if: ${{ !contains(github.event.head_commit.message, '[skip build]') }}
         run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
 
       - name: Install simulator dependencies
@@ -99,7 +102,13 @@ jobs:
 
       - name: Screenshot tour in the simulator
         if: always() && steps.sdk.outcome == 'success'
-        run: python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
+        env:
+          # "[screens: a b c]" in the commit message limits the tour to those watches
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          SCREEN_DEVICES=$(printf '%s' "$COMMIT_MESSAGE" | sed -n 's/.*\[screens: *\([^]]*\)\].*/\1/p' | head -1)
+          export SCREEN_DEVICES
+          python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
 
       - name: Publish results to the ci-results branch
         if: always()

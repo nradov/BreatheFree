@@ -12,9 +12,11 @@ Usage: tools/ci_screens.py <developer_key.der>   (needs Xvfb, ImageMagick,
 the SDK's bin folder on PATH and the device files downloaded)
 """
 import os
+import queue
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -79,39 +81,39 @@ def run_device(device, key, sdk_bin):
     output = []
     status = "timeout"
     try:
+        capture(dev_out / "simulator-started.png")
         proc = subprocess.Popen(["monkeydo", str(prg), device], stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, bufsize=1,
                                 env=dict(os.environ, DISPLAY=DISPLAY))
+        lines = queue.Queue()
+
+        def reader():
+            for line in proc.stdout:
+                lines.put(line.rstrip("\n"))
+            lines.put(None)
+
+        threading.Thread(target=reader, daemon=True).start()
         deadline = time.time() + TOUR_TIMEOUT_S
-        os.set_blocking(proc.stdout.fileno(), False)
-        buf = ""
         while time.time() < deadline:
-            chunk = proc.stdout.read()
-            if chunk:
-                buf += chunk
-                while "\n" in buf:
-                    line, buf = buf.split("\n", 1)
-                    output.append(line)
-                    parts = line.strip().split()
-                    if len(parts) == 4 and parts[0] == "BFSHOT":
-                        path = raw / (parts[1] + ".png")
-                        capture(path)
-                        shots.append((parts[1], int(parts[2]), int(parts[3]), path))
-                    elif line.strip() == "BFTOUR DONE":
-                        status = "ok"
-                    elif "Error" in line or "ERROR" in line:
-                        status = "app error"
-            if status != "timeout" or proc.poll() is not None:
-                # Read what is left, then stop
-                time.sleep(1)
-                rest = proc.stdout.read() or ""
-                output.extend((buf + rest).splitlines())
+            try:
+                line = lines.get(timeout=1)
+            except queue.Empty:
+                continue
+            if line is None:
+                if status == "timeout":
+                    status = "app exited early"
                 break
-            time.sleep(0.05)
-        if status == "timeout" and proc.poll() is not None and shots and shots[-1][0] == "settings":
-            status = "ok"
-        if status == "timeout" and proc.poll() is not None:
-            status = "app exited early"
+            output.append(line)
+            parts = line.strip().split()
+            if len(parts) == 4 and parts[0] == "BFSHOT":
+                path = raw / (parts[1] + ".png")
+                capture(path)
+                shots.append((parts[1], int(parts[2]), int(parts[3]), path))
+            elif line.strip() == "BFTOUR DONE":
+                status = "ok"
+                break
+            elif "Error" in line or "ERROR" in line:
+                status = "app error"
         proc.kill()
     finally:
         if status != "ok":
@@ -165,6 +167,8 @@ def main():
     sdk_bin = Path(shutil.which("monkeyc")).resolve().parent
     devices = [l.strip() for l in Path("tools/screen_devices.txt").read_text().splitlines()
                if l.strip() and not l.startswith("#")]
+    if os.environ.get("SCREEN_DEVICES"):
+        devices = os.environ["SCREEN_DEVICES"].split()
     OUT.mkdir(parents=True, exist_ok=True)
     xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1600x1200x24"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
