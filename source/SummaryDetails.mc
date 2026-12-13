@@ -155,8 +155,7 @@ class AllStatsView extends WatchUi.View {
 //!   2. "Aerobic" (row 58), value centered on row 110, two-line benefit
 //!      text on rows 184 and 218, grey arc (r 137.5, 7 px, 172-209 deg)
 //!   3. the same for Anaerobic
-//! The down arrow is always shown. (The built-in page 1 also shows
-//! "Load", which apps can't read.)
+//! The down arrow is always shown.
 class TrainingEffectView extends WatchUi.View {
     private var _page as Number = 0;
 

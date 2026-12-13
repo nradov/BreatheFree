@@ -328,9 +328,8 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         return WatchUi.loadResource(id) as String;
     }
 
-    //! All Stats rows, "Label:" / value, like the built-in list. (Avg
-    //! Speed and Load from the built-in list don't apply or aren't
-    //! available to apps; respiration is added.)
+    //! All Stats rows, "Label:" / value, like the built-in list, with
+    //! respiration added and no speed.
     private function allStatsRows(s as Dictionary) as Array<Array<String>> {
         var bpm = " " + str(Rez.Strings.UnitBpm);
         var brpm = " " + str(Rez.Strings.UnitBrpm);
