@@ -10,18 +10,13 @@ import Toybox.WatchUi;
 //!   - focused item 20.7% of the height, large bold text, centered at 60%
 //!   - full-width 2 px black divider under each item
 //!   - next item in smaller text
-//!   - small down arrow (5.7% wide) at 93% of the height while more items
-//!     follow
+//!   - small down arrow (5.7% wide) at 93% of the height, always shown
+//!     (the list wraps), even on the last item
 //!   - the stop menu (not the Discard? prompt) has a 6 px red ring
 //!     (#F80000) around the display
 
-// Index of the focused menu item, recorded by that item while it draws, so
-// the menu foreground knows whether to show the down arrow.
-var gMenuFocusIndex as Number = 0;
-
 class ActivityMenu extends WatchUi.CustomMenu {
     private var _ring as Boolean;
-    private var _count as Number = 0;
 
     function initialize(title as WatchUi.Drawable, ring as Boolean) {
         var h = System.getDeviceSettings().screenHeight;
@@ -32,12 +27,6 @@ class ActivityMenu extends WatchUi.CustomMenu {
             :theme => null              // CIQ 4.1.8+: use the white background
         });
         _ring = ring;
-        $.gMenuFocusIndex = 0;
-    }
-
-    function addItem(item as WatchUi.CustomMenuItem) as Void {
-        CustomMenu.addItem(item);
-        _count += 1;
     }
 
     function drawForeground(dc as Graphics.Dc) as Void {
@@ -45,19 +34,18 @@ class ActivityMenu extends WatchUi.CustomMenu {
         var h = dc.getHeight();
         var cx = w / 2;
 
-        if ($.gMenuFocusIndex < _count - 1) {
-            var top = (h * 0.929).toNumber();
-            var half = (w * 0.0285).toNumber();
-            var tall = (h * 0.029).toNumber();
-            if (half < 3) {
-                half = 3;
-            }
-            if (tall < 2) {
-                tall = 2;
-            }
-            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + tall]]);
+        // Down arrow, always shown
+        var top = (h * 0.929).toNumber();
+        var half = (w * 0.0285).toNumber();
+        var tall = (h * 0.029).toNumber();
+        if (half < 3) {
+            half = 3;
         }
+        if (tall < 2) {
+            tall = 2;
+        }
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + tall]]);
 
         if (_ring) {
             var pen = (w * 0.021).toNumber();
@@ -77,36 +65,28 @@ class ActivityMenu extends WatchUi.CustomMenu {
 }
 
 //! One text entry: large text when focused, smaller otherwise, with a
-//! full-width divider underneath.
+//! full-width divider underneath (also under the last item).
 class ActivityMenuItem extends WatchUi.CustomMenuItem {
     private var _label as String;
-    private var _index as Number;
-    private var _last as Boolean;
 
-    function initialize(id as Object, label as String, index as Number, last as Boolean) {
+    function initialize(id as Object, label as String) {
         CustomMenuItem.initialize(id, {});
         _label = label;
-        _index = index;
-        _last = last;
     }
 
     function draw(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var ih = dc.getHeight();
         var focused = isFocused();
-        if (focused) {
-            $.gMenuFocusIndex = _index;
-        }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
         dc.fillRectangle(0, 0, w, ih);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawText(w / 2, ih / 2, focused ? Graphics.FONT_LARGE : Graphics.FONT_MEDIUM, _label,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        if (!_last) {
-            dc.setPenWidth(2);
-            dc.drawLine(0, ih - 1, w, ih - 1);
-            dc.setPenWidth(1);
-        }
+        // Divider under every item, including the last one.
+        dc.setPenWidth(2);
+        dc.drawLine(0, ih - 1, w, ih - 1);
+        dc.setPenWidth(1);
     }
 }
 
@@ -188,17 +168,17 @@ class DiscardTitle extends WatchUi.Drawable {
 module StopMenu {
     function show() as Void {
         var menu = new $.ActivityMenu(new $.StopMenuTitle(), true);
-        menu.addItem(new $.ActivityMenuItem(:resume, WatchUi.loadResource(Rez.Strings.MenuResume) as String, 0, false));
-        menu.addItem(new $.ActivityMenuItem(:save, WatchUi.loadResource(Rez.Strings.MenuSave) as String, 1, false));
-        menu.addItem(new $.ActivityMenuItem(:discard, WatchUi.loadResource(Rez.Strings.MenuDiscard) as String, 2, true));
+        menu.addItem(new $.ActivityMenuItem(:resume, WatchUi.loadResource(Rez.Strings.MenuResume) as String));
+        menu.addItem(new $.ActivityMenuItem(:save, WatchUi.loadResource(Rez.Strings.MenuSave) as String));
+        menu.addItem(new $.ActivityMenuItem(:discard, WatchUi.loadResource(Rez.Strings.MenuDiscard) as String));
         WatchUi.pushView(menu, new $.PauseMenuDelegate(), WatchUi.SLIDE_UP);
     }
 
     //! Discard? with No focused first, as on the built-in prompt.
     function confirmDiscard() as Void {
         var menu = new $.ActivityMenu(new $.DiscardTitle(), false);
-        menu.addItem(new $.ActivityMenuItem(:no, WatchUi.loadResource(Rez.Strings.MenuNo) as String, 0, false));
-        menu.addItem(new $.ActivityMenuItem(:yes, WatchUi.loadResource(Rez.Strings.MenuYes) as String, 1, true));
+        menu.addItem(new $.ActivityMenuItem(:no, WatchUi.loadResource(Rez.Strings.MenuNo) as String));
+        menu.addItem(new $.ActivityMenuItem(:yes, WatchUi.loadResource(Rez.Strings.MenuYes) as String));
         WatchUi.pushView(menu, new $.DiscardMenuDelegate(), WatchUi.SLIDE_UP);
     }
 }
