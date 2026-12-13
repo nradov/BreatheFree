@@ -103,13 +103,11 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
 }
 
 //! Resume / Save / Discard, shown when the timer is stopped.
-class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
+class PauseMenuHandler {
     function initialize() {
-        Menu2InputDelegate.initialize();
     }
 
-    function onSelect(item as WatchUi.MenuItem) as Void {
-        var id = item.getId();
+    function select(id as Symbol) as Void {
         var m = getModel();
         if (id == :resume) {
             m.resume();
@@ -123,26 +121,25 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     //! Back returns to the stopped data screen; START there resumes.
-    function onBack() as Void {
+    function back() as Void {
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }
 
 //! Discard? prompt: No goes back to the stop menu, Yes discards and exits.
-class DiscardMenuDelegate extends WatchUi.Menu2InputDelegate {
+class DiscardMenuHandler {
     function initialize() {
-        Menu2InputDelegate.initialize();
     }
 
-    function onSelect(item as WatchUi.MenuItem) as Void {
-        if (item.getId() == :yes) {
+    function select(id as Symbol) as Void {
+        if (id == :yes) {
             getModel().discard();
             System.exit();
         }
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 
-    function onBack() as Void {
+    function back() as Void {
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }

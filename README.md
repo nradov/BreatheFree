@@ -76,7 +76,7 @@ source/
   ActivityModel.mc           session, sensors, laps, FIT fields
   DataView.mc                pre-start, data pages, lap banner
   DataDelegate.mc            buttons and stop-menu actions
-  StopMenu.mc                stop menu and Discard? prompt (CustomMenu)
+  StopMenu.mc                stop menu and Discard? prompt (drawn by the app)
   SettingsMenu.mc            on-watch settings
   SummaryView.mc             post-save summary
   DrawUtil.mc                layout and formatting helpers

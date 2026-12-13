@@ -4,59 +4,83 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Menus styled like the built-in activity stop screens. Measured from the
-//! Cardio profile on a 280 x 280 Descent Mk2 screen:
-//!   - black header across the top half, white list below
-//!   - focused item 20.7% of the height, large bold text, centered at 60%
-//!   - full-width 2 px black divider under each item
-//!   - next item in smaller text, filling the rest of the screen so only
-//!     two items show at a time (20 px capitals; FONT_SMALL is the
-//!     closest system font)
-//!   - small down arrow (5.7% wide) at 93% of the height, always shown
-//!     (the list wraps), even on the last item
-//!   - the stop menu (not the Discard? prompt) has a 6 px red ring
-//!     (#F80000) around the display
-
-class ActivityMenu extends WatchUi.CustomMenu {
+//! The stop menu and the Discard? prompt, drawn by the app itself so they
+//! can match the built-in screens exactly. (The system menu control scrolls
+//! its header away once you move past the first item, and on Connect IQ 3.x
+//! it doesn't let apps set the header height.)
+//!
+//! Measured from the built-in Cardio profile on a 280 x 280 Descent Mk2:
+//!   rows 0-139     black header
+//!   rows 140-197   selected item, large text centered on row 168.5
+//!   rows 198-199   full-width black divider
+//!   rows 200-      next item, smaller text centered on row 218.5; nothing
+//!                  else below it (after the last item the area is blank)
+//!   rows 260-267   down arrow, 16 px wide (x 132-147), always shown
+//!   6 px #F80000 ring around the display (stop menu only)
+//! Up/Down move the selection; START selects; BACK goes back.
+class MenuScreen extends WatchUi.View {
+    private var _ids as Array<Symbol>;
+    private var _labels as Array<String>;
+    private var _header as StopMenuHeader or DiscardHeader;
     private var _ring as Boolean;
+    private var _focus as Number = 0;
 
-    function initialize(title as WatchUi.Drawable, ring as Boolean) {
-        var h = System.getDeviceSettings().screenHeight;
-        // Unselected items are half the screen tall so the one after the
-        // selected item fills the rest of the screen and only two items
-        // are ever visible, as on the built-in menu.
-        CustomMenu.initialize(h / 2, Graphics.COLOR_WHITE, {
-            :title => title,
-            :focusItemHeight => (h * 0.207).toNumber(),
-            :titleItemHeight => h / 2,  // CIQ 4.0+; older devices use their default
-            :theme => null              // CIQ 4.1.8+: use the white background
-        });
+    function initialize(header as StopMenuHeader or DiscardHeader, ids as Array<Symbol>,
+            labels as Array<String>, ring as Boolean) {
+        View.initialize();
+        _header = header;
+        _ids = ids;
+        _labels = labels;
         _ring = ring;
     }
 
-    function drawForeground(dc as Graphics.Dc) as Void {
+    function move(step as Number) as Void {
+        var n = _ids.size();
+        _focus = ((_focus + step) % n + n) % n;
+        WatchUi.requestUpdate();
+    }
+
+    function focusedId() as Symbol {
+        return _ids[_focus];
+    }
+
+    //! Scale a row or column measured on the 280 px built-in screen.
+    private function px(size as Number, value as Float or Number) as Number {
+        return (size * value / 280.0 + 0.5).toNumber();
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+        var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.clear();
+
+        // Header
+        var headerH = px(h, 140);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.fillRectangle(0, 0, w, headerH);
+        _header.draw(dc, headerH);
+
+        // Selected item and the divider under it
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, px(h, 168.5), Graphics.FONT_LARGE, _labels[_focus], justify);
+        dc.fillRectangle(0, px(h, 198), w, px(h, 2));
+
+        // Next item (none after the last one)
+        if (_focus < _ids.size() - 1) {
+            dc.drawText(cx, px(h, 218.5), Graphics.FONT_SMALL, _labels[_focus + 1], justify);
+        }
 
         // Down arrow, always shown
-        var top = (h * 0.929).toNumber();
-        var half = (w * 0.0285).toNumber();
-        var tall = (h * 0.029).toNumber();
-        if (half < 3) {
-            half = 3;
-        }
-        if (tall < 2) {
-            tall = 2;
-        }
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + tall]]);
+        var top = px(h, 260);
+        var half = px(w, 8);
+        dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + px(h, 8)]]);
 
         if (_ring) {
-            var pen = (w * 0.021).toNumber();
-            if (pen < 3) {
-                pen = 3;
-            }
+            var pen = px(w, 6);
             dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(pen);
             if (DrawUtil.isRound()) {
@@ -69,48 +93,52 @@ class ActivityMenu extends WatchUi.CustomMenu {
     }
 }
 
-//! One text entry: large text when focused, smaller otherwise, with a
-//! full-width divider underneath (also under the last item).
-class ActivityMenuItem extends WatchUi.CustomMenuItem {
-    private var _label as String;
+class MenuScreenDelegate extends WatchUi.BehaviorDelegate {
+    private var _view as MenuScreen;
+    private var _handler as PauseMenuHandler or DiscardMenuHandler;
 
-    function initialize(id as Object, label as String) {
-        CustomMenuItem.initialize(id, {});
-        _label = label;
+    function initialize(view as MenuScreen, handler as PauseMenuHandler or DiscardMenuHandler) {
+        BehaviorDelegate.initialize();
+        _view = view;
+        _handler = handler;
     }
 
-    function draw(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth();
-        var ih = dc.getHeight();
-        var focused = isFocused();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_WHITE);
-        dc.fillRectangle(0, 0, w, ih);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        // Selected item: text centered in the item. Others: text centered
-        // 18.5 px (of 280) below the item's top, as measured on the
-        // built-in menu (item top row 200, text rows 209-228).
-        var textY = focused ? ih / 2
-            : (System.getDeviceSettings().screenHeight * 18.5 / 280.0 + 0.5).toNumber();
-        dc.drawText(w / 2, textY, focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL, _label,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        // Divider under every item, including the last one.
-        dc.setPenWidth(2);
-        dc.drawLine(0, ih - 1, w, ih - 1);
-        dc.setPenWidth(1);
+    function onNextPage() as Boolean {
+        _view.move(1);
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        _view.move(-1);
+        return true;
+    }
+
+    //! START (or a tap) selects the highlighted item.
+    function onSelect() as Boolean {
+        _handler.select(_view.focusedId());
+        return true;
+    }
+
+    function onBack() as Boolean {
+        _handler.back();
+        return true;
+    }
+
+    function onMenu() as Boolean {
+        return true;
     }
 }
 
-//! Header of the stop menu: one metric at a time - small label, large
-//! value - rotating every 3 seconds. Positions are fractions of the header
-//! height (half the screen on the built-in screen): label at 37%, value
-//! centered at 71%.
-class StopMenuTitle extends WatchUi.Drawable {
+//! Stop menu header: one metric at a time, rotating every 3 seconds. On
+//! the built-in screen (140 px header): label capitals on rows 46-57,
+//! value digits on rows 73-125; the timer's hundredths are a superscript
+//! about half as tall, top-aligned with the digits.
+class StopMenuHeader {
     const ROTATE_MS = 3000;
 
     private var _labels as Array<String>;
 
     function initialize() {
-        Drawable.initialize({});
         _labels = [
             WatchUi.loadResource(Rez.Strings.LabelTime) as String,
             WatchUi.loadResource(Rez.Strings.LabelHeartRate) as String,
@@ -119,25 +147,19 @@ class StopMenuTitle extends WatchUi.Drawable {
         ];
     }
 
-    function draw(dc as Graphics.Dc) as Void {
+    function draw(dc as Graphics.Dc, th as Number) as Void {
         var w = dc.getWidth();
-        var th = dc.getHeight();
         var cx = w / 2;
         var index = DrawUtil.phase(ROTATE_MS, _labels.size());
         var m = getModel();
 
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(0, 0, w, th);
-
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (th * 0.372).toNumber(), Graphics.FONT_XTINY, _labels[index],
+        dc.drawText(cx, (th * 51.5 / 140.0).toNumber(), Graphics.FONT_XTINY, _labels[index],
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        var band = [(th * 0.5).toNumber(), (th * 0.92).toNumber()];
-        var maxW = (w * 0.62).toNumber();
+        var band = [(th * 73 / 140.0).toNumber(), (th * 125 / 140.0).toNumber()];
+        var maxW = (w * 0.68).toNumber();
         if (index == 0) {
-            // "0:06" with the hundredths as a superscript, as on the
-            // built-in stop screen (the timer is stopped here).
             DrawUtil.drawTimerValue(dc, m.timerMs(), true, cx, band, maxW, Graphics.COLOR_WHITE);
             return;
         }
@@ -156,20 +178,14 @@ class StopMenuTitle extends WatchUi.Drawable {
     }
 }
 
-//! Header of the Discard? prompt: the question, centered at 62% of the
-//! header height.
-class DiscardTitle extends WatchUi.Drawable {
+//! Discard? header: the question centered on row 87 (of a 140 px header).
+class DiscardHeader {
     function initialize() {
-        Drawable.initialize({});
     }
 
-    function draw(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth();
-        var th = dc.getHeight();
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRectangle(0, 0, w, th);
+    function draw(dc as Graphics.Dc, th as Number) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (th * 0.62).toNumber(), Graphics.FONT_MEDIUM,
+        dc.drawText(dc.getWidth() / 2, (th * 87 / 140.0).toNumber(), Graphics.FONT_MEDIUM,
             WatchUi.loadResource(Rez.Strings.ConfirmDiscard) as String,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
@@ -177,18 +193,23 @@ class DiscardTitle extends WatchUi.Drawable {
 
 module StopMenu {
     function show() as Void {
-        var menu = new $.ActivityMenu(new $.StopMenuTitle(), true);
-        menu.addItem(new $.ActivityMenuItem(:resume, WatchUi.loadResource(Rez.Strings.MenuResume) as String));
-        menu.addItem(new $.ActivityMenuItem(:save, WatchUi.loadResource(Rez.Strings.MenuSave) as String));
-        menu.addItem(new $.ActivityMenuItem(:discard, WatchUi.loadResource(Rez.Strings.MenuDiscard) as String));
-        WatchUi.pushView(menu, new $.PauseMenuDelegate(), WatchUi.SLIDE_UP);
+        var view = new $.MenuScreen(new $.StopMenuHeader(),
+            [:resume, :save, :discard] as Array<Symbol>,
+            [str(Rez.Strings.MenuResume), str(Rez.Strings.MenuSave), str(Rez.Strings.MenuDiscard)] as Array<String>,
+            true);
+        WatchUi.pushView(view, new $.MenuScreenDelegate(view, new $.PauseMenuHandler()), WatchUi.SLIDE_UP);
     }
 
-    //! Discard? with No focused first, as on the built-in prompt.
+    //! Discard? with No selected first, as on the built-in prompt.
     function confirmDiscard() as Void {
-        var menu = new $.ActivityMenu(new $.DiscardTitle(), false);
-        menu.addItem(new $.ActivityMenuItem(:no, WatchUi.loadResource(Rez.Strings.MenuNo) as String));
-        menu.addItem(new $.ActivityMenuItem(:yes, WatchUi.loadResource(Rez.Strings.MenuYes) as String));
-        WatchUi.pushView(menu, new $.DiscardMenuDelegate(), WatchUi.SLIDE_UP);
+        var view = new $.MenuScreen(new $.DiscardHeader(),
+            [:no, :yes] as Array<Symbol>,
+            [str(Rez.Strings.MenuNo), str(Rez.Strings.MenuYes)] as Array<String>,
+            false);
+        WatchUi.pushView(view, new $.MenuScreenDelegate(view, new $.DiscardMenuHandler()), WatchUi.SLIDE_UP);
+    }
+
+    function str(id as ResourceId) as String {
+        return WatchUi.loadResource(id) as String;
     }
 }

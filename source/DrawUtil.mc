@@ -86,25 +86,64 @@ module DrawUtil {
         dc.drawText(cx, (top + bottom) / 2, font, value, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    //! Timer value like the built-in Timer field: "0:06" with the
-    //! hundredths as a small superscript when showHundredths is true and
-    //! the time is under an hour.
+    //! Timer value like the built-in Timer field: "0:16" with the
+    //! hundredths as a superscript when showHundredths is true and the
+    //! time is under an hour. On the built-in stop screen the superscript
+    //! digits are about half the height of the main digits, top-aligned
+    //! with them, after a gap of 17% of the digit height.
     function drawTimerValue(dc as Graphics.Dc, ms as Number, showHundredths as Boolean, cx as Number,
             band as Array<Number>, maxW as Number, color as Graphics.ColorType) as Void {
         var main = formatDuration(ms);
         var sup = (showHundredths && ms < 3600000) ? ((ms % 1000) / 10).format("%02d") : "";
-        var supFont = Graphics.FONT_XTINY;
-        var supW = sup.length() > 0 ? dc.getTextWidthInPixels(sup, supFont) + 1 : 0;
         var top = band[0];
-        var bottom = band[1];
-        var font = fitFont(dc, main, maxW - supW, bottom - top);
-        var mainW = dc.getTextWidthInPixels(main, font);
-        var left = cx - (mainW + supW) / 2;
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left, (top + bottom) / 2, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        if (supW > 0) {
-            dc.drawText(left + mainW + 1, top, supFont, sup, Graphics.TEXT_JUSTIFY_LEFT);
+        var bandH = band[1] - top;
+        var gap = sup.length() > 0 ? (bandH * 0.17).toNumber() : 0;
+
+        // Largest main font that fits with its superscript
+        var font = Graphics.FONT_XTINY;
+        var supFont = Graphics.FONT_XTINY;
+        for (var i = 0; i < VALUE_FONTS.size(); i++) {
+            var f = VALUE_FONTS[i] as Graphics.FontDefinition;
+            if (dc.getFontHeight(f) > bandH * 1.15) {
+                continue;
+            }
+            var sf = superscriptFont(dc, f);
+            var total = dc.getTextWidthInPixels(main, f);
+            if (sup.length() > 0) {
+                total += gap + dc.getTextWidthInPixels(sup, sf);
+            }
+            if (total <= maxW) {
+                font = f;
+                supFont = sf;
+                break;
+            }
         }
+
+        var mainW = dc.getTextWidthInPixels(main, font);
+        var supW = sup.length() > 0 ? gap + dc.getTextWidthInPixels(sup, supFont) : 0;
+        var left = cx - (mainW + supW) / 2;
+        var cy = top + bandH / 2;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left, cy, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (sup.length() > 0) {
+            // Center the superscript a quarter of the digit height above the
+            // main digits' center, which top-aligns digits half as tall.
+            dc.drawText(left + mainW + gap, cy - bandH / 4, supFont, sup,
+                Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    //! Largest text font no taller than half of the given font.
+    function superscriptFont(dc as Graphics.Dc, font as Graphics.FontDefinition) as Graphics.FontDefinition {
+        var limit = dc.getFontHeight(font) / 2;
+        var fonts = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY];
+        for (var i = 0; i < fonts.size(); i++) {
+            var f = fonts[i] as Graphics.FontDefinition;
+            if (dc.getFontHeight(f) <= limit) {
+                return f;
+            }
+        }
+        return Graphics.FONT_XTINY;
     }
 
     function drawHeart(dc as Graphics.Dc, cx as Number, cy as Number, size as Number, color as Graphics.ColorType) as Void {
