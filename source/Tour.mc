@@ -34,6 +34,8 @@ class TourRunner {
     private var _tick as Number = 0;
     private var _names as Array<String> = [
         "calib-white", "calib-black",
+        "font-0", "font-1", "font-2", "font-3", "font-4",
+        "font-5", "font-6", "font-7", "font-8",
         "ready-battery", "ready-options", "data", "data-paused",
         "flash-start", "flash-stop", "lap",
         "data-black", "lap-black",
@@ -68,7 +70,7 @@ class TourRunner {
             System.exit();
         }
         if (_tick % 2 == 0) {
-            show(_names[step]);
+            show(_names[step], step);
             WatchUi.requestUpdate();
         } else {
             var w = System.getDeviceSettings().screenWidth;
@@ -91,7 +93,7 @@ class TourRunner {
         WatchUi.switchToView(view, delegate, WatchUi.SLIDE_IMMEDIATE);
     }
 
-    private function show(name as String) as Void {
+    private function show(name as String, step as Number) as Void {
         var m = getModel();
         var now = System.getTimer();
         var later = now + 60000;
@@ -102,6 +104,13 @@ class TourRunner {
 
         if (name.equals("calib-white") || name.equals("calib-black")) {
             switchTo(new CalibView(name.equals("calib-white")), none);
+        } else if (name.find("font-") == 0) {
+            // Font measurement frames: digits in one font, with the
+            // metrics the watch reports for it
+            var font = FontView.FONTS[step - 2] as Graphics.FontDefinition;  // steps 2-10
+            System.println("BFFONT " + name + " " + Graphics.getFontHeight(font) + " "
+                + Graphics.getFontAscent(font) + " " + Graphics.getFontDescent(font));
+            switchTo(new FontView(font), none);
         } else if (name.equals("ready-battery") || name.equals("ready-options")) {
             m.state = STATE_READY;
             m.forceBanner = name.equals("ready-battery") ? 0 : 1;
@@ -225,5 +234,31 @@ class CalibView extends WatchUi.View {
         var c = _white ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
         dc.setColor(c, c);
         dc.clear();
+    }
+}
+
+//! Digits "0123456789" in one font, white on black, centered with
+//! TEXT_JUSTIFY_VCENTER, so the CI script can measure the real digit
+//! height and position for each font on each watch.
+(:tour)
+class FontView extends WatchUi.View {
+    const FONTS = [
+        Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM,
+        Graphics.FONT_LARGE, Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM,
+        Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT
+    ];
+
+    private var _font as Graphics.FontDefinition;
+
+    function initialize(font as Graphics.FontDefinition) {
+        View.initialize();
+        _font = font;
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        dc.drawText(dc.getWidth() / 2, dc.getHeight() / 2, _font, "0123456789",
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

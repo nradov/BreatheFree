@@ -139,9 +139,28 @@ def run_device(device, key, sdk_bin):
     if box is None:
         return status + " (display not found)", []
     w, h = white[1], white[2]
+    metrics = {}
+    for line in output:
+        parts = line.split()
+        if len(parts) == 5 and parts[0] == "BFFONT":
+            metrics[parts[1]] = parts[2:]
+    font_rows = []
     saved = []
     for name, _, _, path in shots:
         if name.startswith("calib"):
+            continue
+        if name.startswith("font-"):
+            img = Image.open(path).convert("L").crop(box)
+            if img.size != (w, h):
+                img = img.resize((w, h), Image.NEAREST)
+            ink = img.point(lambda v: 255 if v > 128 else 0).getbbox()
+            m = metrics.get(name, ["?", "?", "?"])
+            if ink:
+                digit = ink[3] - ink[1]
+                center = (ink[1] + ink[3]) / 2 - h / 2
+                font_rows.append([name, *m, str(digit), f"{center:+.1f}", str(ink[2] - ink[0])])
+            else:
+                font_rows.append([name, *m, "-", "-", "-"])
             continue
         img = Image.open(path).convert("RGB").crop(box)
         if img.size != (w, h):
@@ -149,6 +168,10 @@ def run_device(device, key, sdk_bin):
         target = dev_out / (name + ".png")
         img.save(target)
         saved.append(target)
+    with open(dev_out / "fonts.csv", "w") as f:
+        f.write("font,height,ascent,descent,digit_px,ink_center_offset,width_0123456789\n")
+        for r in font_rows:
+            f.write(",".join(r) + "\n")
     shutil.rmtree(raw, ignore_errors=True)
     contact_sheet(device, saved, dev_out / "contact.png")
     return status, saved
@@ -197,6 +220,11 @@ def main():
         f.write("| Watch | Result | Screens |\n|---|---|---|\n")
         for d, status, n in results:
             f.write(f"| [{d}]({d}/contact.png) | {status} | {n} |\n")
+        f.write("\n## Fonts (font, height, ascent, descent, measured digit px, ink center offset, width)\n\n")
+        for d, _, _ in results:
+            csv = OUT / d / "fonts.csv"
+            if csv.exists():
+                f.write(f"### {d}\n```\n{csv.read_text()}```\n")
     print((OUT / "SUMMARY.md").read_text())
 
 
