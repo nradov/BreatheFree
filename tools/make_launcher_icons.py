@@ -23,8 +23,8 @@ DEFAULT = 40  # size of resources/drawables/launcher_icon.png
 # Device id -> launcher icon size in pixels (all are square).
 SIZES = {
     "approachs50": 56,
-    "approachs7042mm": 70,
-    "approachs7047mm": 80,
+    "approachs7042mm": 60,
+    "approachs7047mm": 70,
     "approachs7243mm": 60,
     "approachs7247mm": 65,
     "d2airx10": 70,
@@ -111,7 +111,7 @@ SIZES = {
     "legacysagarey": 30,
     "marq2": 60,
     "marq2aviator": 60,
-    "marq3": 60,
+    "marq3": 65,
     "marqadventurer": 40,
     "marqathlete": 40,
     "marqaviator": 40,
