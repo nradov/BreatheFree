@@ -86,6 +86,27 @@ module DrawUtil {
         dc.drawText(cx, (top + bottom) / 2, font, value, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
+    //! Timer value like the built-in Timer field: "0:06" with the
+    //! hundredths as a small superscript when showHundredths is true and
+    //! the time is under an hour.
+    function drawTimerValue(dc as Graphics.Dc, ms as Number, showHundredths as Boolean, cx as Number,
+            band as Array<Number>, maxW as Number, color as Graphics.ColorType) as Void {
+        var main = formatDuration(ms);
+        var sup = (showHundredths && ms < 3600000) ? ((ms % 1000) / 10).format("%02d") : "";
+        var supFont = Graphics.FONT_XTINY;
+        var supW = sup.length() > 0 ? dc.getTextWidthInPixels(sup, supFont) + 1 : 0;
+        var top = band[0];
+        var bottom = band[1];
+        var font = fitFont(dc, main, maxW - supW, bottom - top);
+        var mainW = dc.getTextWidthInPixels(main, font);
+        var left = cx - (mainW + supW) / 2;
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left, (top + bottom) / 2, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        if (supW > 0) {
+            dc.drawText(left + mainW + 1, top, supFont, sup, Graphics.TEXT_JUSTIFY_LEFT);
+        }
+    }
+
     function drawHeart(dc as Graphics.Dc, cx as Number, cy as Number, size as Number, color as Graphics.ColorType) as Void {
         var r = size / 4;
         if (r < 2) {

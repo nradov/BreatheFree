@@ -185,7 +185,8 @@ class DataView extends WatchUi.View {
         DrawUtil.drawField(dc, leftX, paused ? label(:stopped) : label(:timer), midLabelY,
             "", midBand, halfW - 8, paused ? Graphics.COLOR_RED : text, text);
         if (!(paused && DrawUtil.phase(1000, 2) == 1)) {
-            drawTimer(dc, m, leftX, midBand, halfW - 8);
+            DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
+                halfW - 8, COLOR_TEXT);
         }
 
         // Middle right: stress
@@ -197,29 +198,6 @@ class DataView extends WatchUi.View {
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : "--";
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
             [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - 8, text, text);
-    }
-
-    //! Timer value like the built-in field: "0:00" with the hundredths as a
-    //! small superscript. The hundredths are shown only while the timer is
-    //! not running, because the screen redraws once a second.
-    private function drawTimer(dc as Graphics.Dc, m as ActivityModel, cx as Number,
-            band as Array<Number>, maxW as Number) as Void {
-        var ms = m.timerMs();
-        var main = DrawUtil.formatDuration(ms);
-        var sup = (m.state != STATE_RECORDING && ms < 3600000) ? ((ms % 1000) / 10).format("%02d") : "";
-        var supFont = Graphics.FONT_XTINY;
-        var supW = sup.length() > 0 ? dc.getTextWidthInPixels(sup, supFont) + 1 : 0;
-        var top = band[0];
-        var bottom = band[1];
-        var font = DrawUtil.fitFont(dc, main, maxW - supW, bottom - top);
-        var mainW = dc.getTextWidthInPixels(main, font);
-        var cy = (top + bottom) / 2;
-        var left = cx - (mainW + supW) / 2;
-        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left, cy, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        if (supW > 0) {
-            dc.drawText(left + mainW + 1, top, supFont, sup, Graphics.TEXT_JUSTIFY_LEFT);
-        }
     }
 
     // ------------------------------------------------------------------

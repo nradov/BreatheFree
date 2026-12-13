@@ -50,12 +50,7 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     }
 
     private function showPauseMenu() as Void {
-        // The title rotates through activity metrics like the built-in profiles.
-        var menu = new WatchUi.Menu2({ :title => new StopMenuTitle() });
-        menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.MenuResume) as String, null, :resume, null));
-        menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.MenuSave) as String, null, :save, null));
-        menu.addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.MenuDiscard) as String, null, :discard, null));
-        WatchUi.pushView(menu, new PauseMenuDelegate(), WatchUi.SLIDE_UP);
+        StopMenu.show();
     }
 
     // A BehaviorDelegate calls the behavior method (onSelect, onBack) first
@@ -123,10 +118,7 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
             m.save();
             WatchUi.switchToView(new SummaryView(), new SummaryDelegate(), WatchUi.SLIDE_UP);
         } else if (id == :discard) {
-            WatchUi.pushView(
-                new WatchUi.Confirmation(WatchUi.loadResource(Rez.Strings.ConfirmDiscard) as String),
-                new DiscardConfirmationDelegate(),
-                WatchUi.SLIDE_UP);
+            StopMenu.confirmDiscard();
         }
     }
 
@@ -136,16 +128,21 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 }
 
-class DiscardConfirmationDelegate extends WatchUi.ConfirmationDelegate {
+//! Discard? prompt: No goes back to the stop menu, Yes discards and exits.
+class DiscardMenuDelegate extends WatchUi.Menu2InputDelegate {
     function initialize() {
-        ConfirmationDelegate.initialize();
+        Menu2InputDelegate.initialize();
     }
 
-    function onResponse(response as WatchUi.Confirm) as Boolean {
-        if (response == WatchUi.CONFIRM_YES) {
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        if (item.getId() == :yes) {
             getModel().discard();
             System.exit();
         }
-        return true;
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+
+    function onBack() as Void {
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }

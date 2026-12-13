@@ -11,7 +11,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 - Data screens styled like the built-in Cardio profile: white background, black labels and values, orange separator lines, small upper-case labels.
 - **One data screen** in the built-in 4-field layout: Resp Rate on top, Timer | Stress in the middle, Heart Rate at the bottom. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+) and shows `--` on watches without it. Before start and while stopped the timer shows hundredths as a small superscript, like the built-in Timer field.
 - **Laps:** BACK/LAP records a new lap. As on the built-in profiles, a lap banner shows the lap number with the last lap time and the total time, along with a tone and vibration.
-- **Stop menu:** Resume / Save / Discard, like the built-in apps. Discard asks for confirmation.
+- **Stop menu** like the built-in profiles: a red ring around the display, a black header rotating through Time, Heart Rate, Avg Resp and Total Calories, and a white Resume / Save / Discard list (focused item large, next item smaller, down arrow while more follow). Discard asks "Discard?" with No / Yes in the same style.
 - **Summary** after saving: time, avg resp rate, avg/max HR and laps.
 - **Start screen** like the built-in profiles: the data screen is already showing, under a black banner across the top that alternates between battery level + heart-rate sensor status (the heart flashes until heart rate is found) and an "▲ Options" hint.
 - **Settings:** press UP (Options) or hold MENU on the start screen, or use the Connect IQ phone app.
@@ -75,7 +75,8 @@ source/
   BreatheFreeApp.mc          entry point
   ActivityModel.mc           session, sensors, laps, FIT fields
   DataView.mc                pre-start, data pages, lap banner
-  DataDelegate.mc            buttons, stop menu, discard confirmation
+  DataDelegate.mc            buttons and stop-menu actions
+  StopMenu.mc                stop menu and Discard? prompt (CustomMenu)
   SettingsMenu.mc            on-watch settings
   SummaryView.mc             post-save summary
   DrawUtil.mc                layout and formatting helpers

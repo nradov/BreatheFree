@@ -9,7 +9,7 @@
 
     <!-- Data field labels (upper case to match the built-in data screens) -->
     <string id="LabelTimer">TIMER</string>
-    <string id="LabelTime">TIME</string>
+    <string id="LabelTime">Time</string>
     <string id="LabelCalories">TOTAL CALORIES</string>
     <string id="LabelRespRate">RESP RATE</string>
     <string id="LabelHeartRate">HEART RATE</string>
@@ -27,7 +27,9 @@
     <string id="MenuResume">Resume</string>
     <string id="MenuSave">Save</string>
     <string id="MenuDiscard">Discard</string>
-    <string id="ConfirmDiscard">Discard activity?</string>
+    <string id="ConfirmDiscard">Discard?</string>
+    <string id="MenuNo">No</string>
+    <string id="MenuYes">Yes</string>
 
     <!-- Settings -->
     <string id="SettingsTitle">Settings</string>
