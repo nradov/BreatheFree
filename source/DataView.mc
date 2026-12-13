@@ -60,21 +60,33 @@ class DataView extends WatchUi.View {
     }
 
     //! Large icon flashed for a moment on start (green right arrow) and
-    //! stop (red square), as on the built-in profiles.
+    //! stop (red square), as on the built-in profiles. Built-in stop icon on
+    //! a 280 px screen: #FF0000 square at x/y 100-179 (80 px) inside a 4 px
+    //! black border. The start arrow uses the same box and border.
     private function drawFlash(dc as Graphics.Dc, kind as Number) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var cx = w / 2;
-        var cy = h / 2;
-        var s = (h * 0.4).toNumber();
-        if (kind == FLASH_START) {
-            dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
-            var left = cx - (s * 0.37).toNumber();
-            dc.fillPolygon([[left, cy - s / 2], [left, cy + s / 2], [left + (s * 0.87).toNumber(), cy]]);
-        } else if (kind == FLASH_STOP) {
-            var side = (h * 0.3).toNumber();
-            dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(cx - side / 2, cy - side / 2, side, side);
+        var side = (w * 80 / 280.0 + 0.5).toNumber();
+        var border = (w * 4 / 280.0 + 0.5).toNumber();
+        if (border < 1) {
+            border = 1;
+        }
+        var left = (w - side) / 2;
+        var top = (h - side) / 2;
+        if (kind == FLASH_STOP) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(left - border, top - border, side + 2 * border, side + 2 * border);
+            dc.setColor(0xFF0000, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(left, top, side, side);
+        } else if (kind == FLASH_START) {
+            var cy = h / 2;
+            var tipX = left + side;
+            // Black outline: the same triangle grown by the border width
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[left - border, top - 2 * border], [left - border, top + side + 2 * border],
+                [tipX + 2 * border, cy]]);
+            dc.setColor(0x00FF00, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[left, top], [left, top + side], [tipX, cy]]);
         }
     }
 
@@ -207,10 +219,11 @@ class DataView extends WatchUi.View {
         dc.drawLine(cx, y1, cx, y2);
         dc.setPenWidth(1);
 
-        // Top: respiration rate
-        var topTop = (h * 0.13).toNumber();
-        DrawUtil.drawField(dc, cx, label(:resp), (h * 0.09).toNumber(),
-            DrawUtil.formatRate(m.respRate), [topTop, y1 - 2],
+        // Top: respiration rate. Built-in: label capitals on rows 28-38,
+        // value centered on row 70.
+        var topTop = (h * 43 / 280.0).toNumber();
+        DrawUtil.drawField(dc, cx, label(:resp), (h * 33 / 280.0).toNumber(),
+            DrawUtil.formatRate(m.respRate), [topTop, (h * 97 / 280.0).toNumber()],
             DrawUtil.widthAt(dc, topTop) - 16, text, text);
 
         // Middle left: timer
@@ -236,6 +249,9 @@ class DataView extends WatchUi.View {
         // the red ring around the display instead.
         if (m.state == STATE_PAUSED) {
             DrawUtil.drawStopRing(dc);
+        } else if (m.state == STATE_RECORDING && DrawUtil.before(m.startRingUntil)) {
+            // Green ring for 2 s after starting or resuming
+            DrawUtil.drawRing(dc, 0x00FF00);
         }
     }
 

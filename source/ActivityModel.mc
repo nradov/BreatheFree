@@ -43,6 +43,8 @@ const LAP_ALERT_MS = 4000;
 const FLASH_MS = 1000;
 const FLASH_START = 1;
 const FLASH_STOP = 2;
+// Green ring around the display after starting or resuming
+const START_RING_MS = 2000;
 // Averages need at least this much respiration data.
 const MIN_AVERAGE_S = 10.0;
 
@@ -91,6 +93,7 @@ class ActivityModel {
     // Start/stop icon flash
     var flashKind as Number = 0;
     var flashUntil as Number = 0;
+    var startRingUntil as Number = 0;
     private var _flashTimer as Timer.Timer or Null = null;
     private var _menuAfterFlash as Boolean = false;
     var pausedIdleSince as Number = 0;
@@ -114,6 +117,7 @@ class ActivityModel {
     function initialize() {
         lapAlertUntil = System.getTimer();  // already expired
         flashUntil = lapAlertUntil;
+        startRingUntil = lapAlertUntil;
         activityType = readActivityType();
     }
 
@@ -294,6 +298,9 @@ class ActivityModel {
     private function flash(kind as Number, openMenuAfter as Boolean) as Void {
         flashKind = kind;
         flashUntil = System.getTimer() + FLASH_MS;
+        if (kind == FLASH_START) {
+            startRingUntil = System.getTimer() + START_RING_MS;
+        }
         _menuAfterFlash = openMenuAfter;
         var timer = _flashTimer;
         if (timer == null) {

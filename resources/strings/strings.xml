@@ -11,7 +11,7 @@
     <string id="LabelTimer">TIMER</string>
     <string id="LabelTime">Time</string>
     <string id="LabelCalories">TOTAL CALORIES</string>
-    <string id="LabelRespRate">RESP RATE</string>
+    <string id="LabelRespRate">RESP. RATE</string>
     <string id="LabelHeartRate">HEART RATE</string>
     <string id="LabelStress">STRESS</string>
     <string id="LabelLapTime">LAP TIME</string>

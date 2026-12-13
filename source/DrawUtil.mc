@@ -149,13 +149,20 @@ module DrawUtil {
     //! Red ring around the display shown while the timer is stopped
     //! (built-in: 6 px of #F80000 on a 280 px screen).
     function drawStopRing(dc as Graphics.Dc) as Void {
+        drawRing(dc, 0xF80000);
+    }
+
+    //! 6 px (on a 280 px screen) ring around the edge of the display. The
+    //! built-in profiles use red while stopped and green (#00FF00) for a
+    //! couple of seconds after starting.
+    function drawRing(dc as Graphics.Dc, color as Number) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var pen = (w * 6 / 280.0 + 0.5).toNumber();
         if (pen < 2) {
             pen = 2;
         }
-        dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(pen);
         if (isRound()) {
             dc.drawCircle(w / 2, h / 2, w / 2 - pen / 2);
