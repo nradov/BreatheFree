@@ -6,6 +6,9 @@ import Toybox.System;
 //! Drawing and formatting helpers shared by the views.
 module DrawUtil {
 
+    // Shown for a field with no value, as on the built-in data screens.
+    const EMPTY = "-----";
+
     // Value fonts from largest to smallest. Number fonts only contain digits
     // and a few symbols, which is all the values use.
     const VALUE_FONTS = [
@@ -199,7 +202,7 @@ module DrawUtil {
     //! whole numbers above.
     function formatRate(rate as Float or Null) as String {
         if (rate == null) {
-            return "--";
+            return EMPTY;
         }
         if (rate < 9.95) {
             return rate.format("%.1f");
@@ -208,6 +211,6 @@ module DrawUtil {
     }
 
     function formatNumber(value as Number or Null) as String {
-        return value == null ? "--" : value.format("%d");
+        return value == null ? EMPTY : value.format("%d");
     }
 }

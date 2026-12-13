@@ -241,7 +241,7 @@ class DataView extends WatchUi.View {
 
         // Bottom: heart rate, label above a large value
         var botTop = (h * 0.72).toNumber();
-        var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : "--";
+        var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
             [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - 8, text, text);
 

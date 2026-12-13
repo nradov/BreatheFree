@@ -9,7 +9,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 ## Features
 
 - Data screens styled like the built-in Cardio profile: white background, black labels and values, orange separator lines, small upper-case labels.
-- **One data screen** in the built-in 4-field layout: Resp Rate on top, Timer | Stress in the middle, Heart Rate at the bottom. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+) and shows `--` on watches without it. Before start and while stopped the timer shows hundredths as a small superscript, like the built-in Timer field.
+- **One data screen** in the built-in 4-field layout: Resp Rate on top, Timer | Stress in the middle, Heart Rate at the bottom. Stress is the watch's current stress score (`ActivityMonitor.Info.stressScore`, 0–100, API 5.0.0+) and shows `-----` on watches without it. Before start and while stopped the timer shows hundredths as a small superscript, like the built-in Timer field.
 - **Laps:** BACK/LAP records a new lap. As on the built-in profiles, a lap banner shows the lap number with the last lap time and the total time, along with a tone and vibration.
 - **Start/stop feedback** like the built-in profiles: when the timer starts or resumes, a green ring around the display for 2 seconds and a large green right arrow for a second; when it stops, a red square (80 px with a black border on a 280 px screen) with the red ring, then the stop menu.
 - **Stop menu** like the built-in profiles: a red ring around the display, a black header rotating through Time, Heart Rate, Avg Resp and Total Calories, and a white Resume / Save / Discard list (focused item large, next item smaller, a full-width line under every item including the last, and a down arrow). Discard asks "Discard?" with No / Yes in the same style. BACK from the stop menu returns to the data screen with the red ring around it (the TIMER label stays); after 10 seconds without input the stop menu comes back, as on the built-in profiles.
@@ -38,7 +38,7 @@ On touch watches, screen taps and swipe-right are ignored during an activity so 
 
 ## How respiration rate is measured
 
-- **Resp Rate** is the watch's own estimate, `Toybox.ActivityMonitor.Info.respirationRate` (API 3.3.0+). It shows `--` while the watch has no value.
+- **Resp Rate** is the watch's own estimate, `Toybox.ActivityMonitor.Info.respirationRate` (API 3.3.0+). It shows `-----` while the watch has no value.
 - **Avg Resp** (in the stop menu, summary and Garmin Connect) is the time-weighted average of that value while the timer is running.
 
 **Limitations**

@@ -157,7 +157,7 @@ class StopMenuHeader {
         }
         var text;
         if (index == 1) {
-            text = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : "--";
+            text = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
         } else if (index == 2) {
             text = DrawUtil.formatRate(m.averageRespRate());
         } else {
