@@ -52,8 +52,10 @@ const FLASH_START = 1;
 const FLASH_STOP = 2;
 // Green ring around the display after starting or resuming
 const START_RING_MS = 2000;
-// Averages need at least this much respiration data.
-const MIN_AVERAGE_S = 10.0;
+// Averages need some data. (A higher threshold made the summary show
+// "-----" for the average next to real Min / Max values when the watch had
+// reported a respiration rate for only a few seconds.)
+const MIN_AVERAGE_S = 0.5;
 
 function readActivityType() as Number {
     var value = null;
