@@ -80,6 +80,13 @@ module DrawUtil {
     //   https://developer.garmin.com/connect-iq/device-reference/descentmk343mm
     const TEXT_DIGIT_RATIO = 0.62;
 
+    // A font may exceed the built-in digit height by at most 3%. The system
+    // fonts come in coarse steps (Descent Mk2: about 32, 40, 54 and 62 px
+    // digits), so a Cardio size between two steps gets the smaller one:
+    // values never look bigger than on the built-in screen, and the larger
+    // top / bottom values stay larger than the middle ones.
+    const FIT_TOLERANCE = 1.03;
+
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
         return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
             || font == Graphics.FONT_NUMBER_MEDIUM || font == Graphics.FONT_NUMBER_MILD;
@@ -108,7 +115,7 @@ module DrawUtil {
     function fitFont(dc as Graphics.Dc, text as String, maxW as Number, digitH as Number) as Graphics.FontDefinition {
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var font = VALUE_FONTS[i] as Graphics.FontDefinition;
-            if (digitHeight(dc, font) <= digitH * 1.08 && dc.getTextWidthInPixels(text, font) <= maxW) {
+            if (digitHeight(dc, font) <= digitH * FIT_TOLERANCE && dc.getTextWidthInPixels(text, font) <= maxW) {
                 return font;
             }
         }
@@ -176,7 +183,7 @@ module DrawUtil {
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var f = VALUE_FONTS[i] as Graphics.FontDefinition;
             var d = digitHeight(dc, f);
-            if (d > bandH * 1.08) {
+            if (d > bandH * FIT_TOLERANCE) {
                 continue;
             }
             // Sized from the band (the built-in digit size), not from the

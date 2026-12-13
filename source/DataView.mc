@@ -356,6 +356,6 @@ class DataView extends WatchUi.View {
             DrawUtil.widthAt(dc, lapBand[0]) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
         var totalBand = [Layout.scale(h, 185), Layout.scale(h, 239)];
         DrawUtil.drawTimerValue(dc, m.lapAlertTotalMs, true, cx, totalBand,
-            DrawUtil.widthAt(dc, totalBand[1]) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
+            DrawUtil.widthAt(dc, (totalBand[0] + totalBand[1]) / 2) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
     }
 }
