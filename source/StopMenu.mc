@@ -44,6 +44,19 @@ class MenuScreen extends WatchUi.View {
         return _ids[_focus];
     }
 
+    //! For touch screens: 0 if y is on the selected item, 1 if on the item
+    //! below it, -1 otherwise (header or empty space).
+    function itemAt(y as Number) as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        if (y >= Layout.scale(h, 140) && y < Layout.scale(h, 199)) {
+            return 0;
+        }
+        if (y >= Layout.scale(h, 199) && _focus < _ids.size() - 1) {
+            return 1;
+        }
+        return -1;
+    }
+
 
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
@@ -62,12 +75,17 @@ class MenuScreen extends WatchUi.View {
 
         // Selected item and the divider under it
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, Layout.scale(h, 168.5), Graphics.FONT_LARGE, _labels[_focus], justify);
+        var focusY = Layout.scale(h, 168.5);
+        var margin = Layout.scale(w, 16);
+        dc.drawText(cx, focusY, DrawUtil.fitTextFont(dc, _labels[_focus],
+            DrawUtil.widthAt(dc, focusY) - margin, Graphics.FONT_LARGE), _labels[_focus], justify);
         dc.fillRectangle(0, Layout.scale(h, 198), w, Layout.scale(h, 2));
 
         // Next item (none after the last one)
         if (_focus < _ids.size() - 1) {
-            dc.drawText(cx, Layout.scale(h, 218.5), Graphics.FONT_SMALL, _labels[_focus + 1], justify);
+            var nextY = Layout.scale(h, 218.5);
+            dc.drawText(cx, nextY, DrawUtil.fitTextFont(dc, _labels[_focus + 1],
+                DrawUtil.widthAt(dc, nextY) - margin, Graphics.FONT_SMALL), _labels[_focus + 1], justify);
         }
 
         // Down arrow, always shown
@@ -101,9 +119,31 @@ class MenuScreenDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    //! START (or a tap) selects the highlighted item.
+    // START arrives as onSelect first; returning false passes it on to
+    // onKey, so taps (also onSelect) can be told apart and handled by
+    // position in onTap.
     function onSelect() as Boolean {
-        _handler.select(_view.focusedId());
+        return false;
+    }
+
+    //! START selects the highlighted item.
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
+            _handler.select(_view.focusedId());
+            return true;
+        }
+        return false;
+    }
+
+    //! Touch screens: tap an item to select it.
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        var item = _view.itemAt(clickEvent.getCoordinates()[1]);
+        if (item == 1) {
+            _view.move(1);
+        }
+        if (item >= 0) {
+            _handler.select(_view.focusedId());
+        }
         return true;
     }
 

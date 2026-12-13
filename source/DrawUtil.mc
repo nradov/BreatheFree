@@ -70,6 +70,26 @@ module DrawUtil {
         return Graphics.FONT_XTINY;
     }
 
+    //! The preferred text font, or the next smaller one that fits maxW, so
+    //! labels don't overflow on watches with smaller screens or larger
+    //! fonts than the Descent Mk2.
+    function fitTextFont(dc as Graphics.Dc, text as String, maxW as Number,
+            preferred as Graphics.FontDefinition) as Graphics.FontDefinition {
+        var fonts = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
+            Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var started = false;
+        for (var i = 0; i < fonts.size(); i++) {
+            var f = fonts[i] as Graphics.FontDefinition;
+            if (f == preferred) {
+                started = true;
+            }
+            if (started && dc.getTextWidthInPixels(text, f) <= maxW) {
+                return f;
+            }
+        }
+        return Graphics.FONT_XTINY;
+    }
+
     //! One data field in the style of the built-in data screens: a small
     //! label and a large value centered in a band.
     //! band is [top, bottom] of the value area. (Monkey C allows at most

@@ -242,6 +242,21 @@ class SummaryMenuView extends WatchUi.View {
         return _ids[_focus];
     }
 
+    //! For touch screens: the item index at screen row y, or -1.
+    function itemAt(y as Number) as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        var step = Layout.scale(h, 47.5);
+        var offset = y - Layout.scale(h, 139);
+        var k = (offset + (offset >= 0 ? step / 2 : -step / 2)) / step;
+        var index = _focus + k;
+        return (index >= 0 && index < _ids.size()) ? index : -1;
+    }
+
+    function setFocus(index as Number) as Void {
+        _focus = index;
+        WatchUi.requestUpdate();
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
@@ -266,7 +281,11 @@ class SummaryMenuView extends WatchUi.View {
             }
             var focused = i == _focus;
             dc.setColor(focused ? Graphics.COLOR_BLACK : 0x555555, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(textX, y, focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL, _labels[i],
+            // Fit between the text start and the screen edge at this row
+            var rightEdge = w / 2 + DrawUtil.widthAt(dc, y) / 2;
+            var font = DrawUtil.fitTextFont(dc, _labels[i], rightEdge - textX - Layout.scale(w, 8),
+                focused ? Graphics.FONT_LARGE : Graphics.FONT_SMALL);
+            dc.drawText(textX, y, font, _labels[i],
                 Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -290,7 +309,31 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    // START arrives as onSelect first; returning false passes it on to
+    // onKey, so taps (also onSelect) can be handled by position in onTap.
     function onSelect() as Boolean {
+        return false;
+    }
+
+    function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
+        if (keyEvent.getKey() == WatchUi.KEY_ENTER) {
+            activate();
+            return true;
+        }
+        return false;
+    }
+
+    //! Touch screens: tap an item to select it.
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        var index = _menu.itemAt(clickEvent.getCoordinates()[1]);
+        if (index >= 0) {
+            _menu.setFocus(index);
+            activate();
+        }
+        return true;
+    }
+
+    private function activate() as Boolean {
         var id = _menu.focusedId();
         if (id == :done) {
             finishSummary();
