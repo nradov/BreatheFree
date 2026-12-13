@@ -16,7 +16,7 @@ module SettingsMenu {
             null));
         menu.addItem(new WatchUi.MenuItem(
             WatchUi.loadResource(Rez.Strings.SettingBackground) as String,
-            backgroundName(Theme.readBackground()),
+            backgroundName($.Theme.readBackground()),
             :backgroundColor,
             null));
         WatchUi.pushView(menu, new SettingsMenuDelegate(), WatchUi.SLIDE_UP);
@@ -30,7 +30,7 @@ module SettingsMenu {
         } else if (choice == $.BACKGROUND_BLACK) {
             return WatchUi.loadResource(Rez.Strings.BackgroundBlack) as String;
         }
-        var actual = WatchUi.loadResource(Theme.amoled ? Rez.Strings.BackgroundBlack : Rez.Strings.BackgroundWhite) as String;
+        var actual = WatchUi.loadResource($.Theme.amoled ? Rez.Strings.BackgroundBlack : Rez.Strings.BackgroundWhite) as String;
         return (WatchUi.loadResource(Rez.Strings.BackgroundDefault) as String) + " (" + actual + ")";
     }
 }
