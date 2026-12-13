@@ -57,14 +57,44 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     // A BehaviorDelegate calls the behavior method (onSelect, onBack) first
     // and only passes the raw event on to onKey / onTap / onSwipe when the
     // behavior returns false. START and BACK/LAP are handled in onKey, so
-    // these two must return false to let the key events through.
+    // these must return false for button presses to let the key events
+    // through.
 
     function onSelect() as Boolean {
         return false;
     }
 
-    function onBack() as Boolean {
+    //! On touch watches a swipe right is also delivered as BACK, and if
+    //! onBack returns false the system pops the view and the app exits
+    //! (the simulator then shows the Connect IQ triangle). A physical BACK
+    //! press is preceded by onKeyPressed(KEY_ESC); anything else is a swipe.
+    private var _escPressedAt as Number or Null = null;
+
+    function onKeyPressed(keyEvent as WatchUi.KeyEvent) as Boolean {
+        if (keyEvent.getKey() == WatchUi.KEY_ESC) {
+            _escPressedAt = System.getTimer();
+        }
         return false;
+    }
+
+    function onBack() as Boolean {
+        var t = _escPressedAt;
+        _escPressedAt = null;
+        if (t != null && System.getTimer() - t < 2000) {
+            // Real BACK button: let onKey handle it (lap, menu or exit).
+            return false;
+        }
+        // Swipe right
+        var m = getModel();
+        m.noteInput();
+        if (m.state == STATE_READY) {
+            if (!Theme.hasUpButton()) {
+                SettingsMenu.show();  // built-in: swipe for activity settings
+                return true;
+            }
+            return false;  // leave the app, as before
+        }
+        return true;  // never abandon a running or stopped activity by swipe
     }
 
     //! Screen taps do nothing (the built-in apps also need a button press
