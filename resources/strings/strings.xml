@@ -76,7 +76,6 @@
     <string id="TeHighly1">Highly</string>
     <string id="TeImproving2">Improving</string>
     <string id="TeOverreaching1">Overreaching</string>
-    <string id="TeBlank"></string>
 
     <!-- Garmin Connect (FIT developer field) labels -->
     <string id="FitRateChart">Respiration Rate</string>

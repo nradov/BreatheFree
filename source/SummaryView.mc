@@ -195,7 +195,7 @@ class SummaryDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() as Boolean {
         var menu = new SummaryMenuView(_view);
-        WatchUi.pushView(menu, new SummaryMenuDelegate(menu, _view), WatchUi.SLIDE_LEFT);
+        WatchUi.pushView(menu, new SummaryMenuDelegate(menu), WatchUi.SLIDE_LEFT);
         return true;
     }
 
@@ -279,12 +279,10 @@ class SummaryMenuView extends WatchUi.View {
 
 class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
     private var _menu as SummaryMenuView;
-    private var _summary as SummaryView;
 
-    function initialize(menu as SummaryMenuView, summary as SummaryView) {
+    function initialize(menu as SummaryMenuView) {
         BehaviorDelegate.initialize();
         _menu = menu;
-        _summary = summary;
     }
 
     function onNextPage() as Boolean {

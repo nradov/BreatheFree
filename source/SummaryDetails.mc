@@ -245,15 +245,16 @@ class TrainingEffectView extends WatchUi.View {
         } else if (v < 2.0) {
             ids = [Rez.Strings.TeMinor1, Rez.Strings.TeBenefit2];
         } else if (v < 3.0) {
-            ids = [Rez.Strings.TeMaintaining1, Rez.Strings.TeBlank];
+            ids = [Rez.Strings.TeMaintaining1, null];
         } else if (v < 4.0) {
-            ids = [Rez.Strings.TeImproving1, Rez.Strings.TeBlank];
+            ids = [Rez.Strings.TeImproving1, null];
         } else if (v < 5.0) {
             ids = [Rez.Strings.TeHighly1, Rez.Strings.TeImproving2];
         } else {
-            ids = [Rez.Strings.TeOverreaching1, Rez.Strings.TeBlank];
+            ids = [Rez.Strings.TeOverreaching1, null];
         }
-        return [str(ids[0] as ResourceId), str(ids[1] as ResourceId)] as Array<String>;
+        // A null second id means a one-line description.
+        return [str(ids[0] as ResourceId), ids[1] == null ? "" : str(ids[1] as ResourceId)] as Array<String>;
     }
 }
 
