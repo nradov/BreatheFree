@@ -15,6 +15,7 @@ class BreatheFreeApp extends Application.AppBase {
         var m = new ActivityModel();
         model = m;
         m.startSensors();
+        startTour();  // screenshot tour, CI test builds only (source/Tour.mc)
     }
 
     function onStop(state as Dictionary or Null) as Void {

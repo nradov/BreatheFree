@@ -383,7 +383,7 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         if (id == :done) {
             finishSummary();
         } else if (id == :allStats) {
-            var view = new AllStatsView(allStatsTitle(), allStatsRows(getModel().summary as Dictionary));
+            var view = new AllStatsView(allStatsTitle(), $.allStatsRows(getModel().summary as Dictionary));
             WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
         } else if (id == :trainingEffect) {
             var view = new TrainingEffectView();
@@ -404,26 +404,26 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
         return true;
     }
+}
 
-    private function str(id as ResourceId) as String {
-        return WatchUi.loadResource(id) as String;
-    }
+//! All Stats rows, "Label:" / value, like the built-in list, with
+//! respiration added and no speed.
+function allStatsRows(s as Dictionary) as Array<Array<String>> {
+    var bpm = " " + rezStr(Rez.Strings.UnitBpm);
+    var brpm = " " + rezStr(Rez.Strings.UnitBrpm);
+    return [
+        [rezStr(Rez.Strings.StatTime), SummaryStyle.formatHundredths(s[:timeMs] as Number)],
+        [rezStr(Rez.Strings.StatCalories), DrawUtil.formatNumber(s[:calories] as Number or Null) + " " + rezStr(Rez.Strings.UnitCalories)],
+        [rezStr(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null) + bpm],
+        [rezStr(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null) + bpm],
+        [rezStr(Rez.Strings.StatAvgResp), DrawUtil.formatRate(s[:avgRate] as Float or Null) + brpm],
+        [rezStr(Rez.Strings.StatMinResp), DrawUtil.formatRateWhole(s[:minRate] as Float or Null) + brpm],
+        [rezStr(Rez.Strings.StatMaxResp), DrawUtil.formatRateWhole(s[:maxRate] as Float or Null) + brpm],
+        [rezStr(Rez.Strings.StatAerobic), SummaryStyle.formatTe(s[:aerobicTe] as Float or Null)],
+        [rezStr(Rez.Strings.StatAnaerobic), SummaryStyle.formatTe(s[:anaerobicTe] as Float or Null)]
+    ] as Array<Array<String>>;
+}
 
-    //! All Stats rows, "Label:" / value, like the built-in list, with
-    //! respiration added and no speed.
-    private function allStatsRows(s as Dictionary) as Array<Array<String>> {
-        var bpm = " " + str(Rez.Strings.UnitBpm);
-        var brpm = " " + str(Rez.Strings.UnitBrpm);
-        return [
-            [str(Rez.Strings.StatTime), SummaryStyle.formatHundredths(s[:timeMs] as Number)],
-            [str(Rez.Strings.StatCalories), DrawUtil.formatNumber(s[:calories] as Number or Null) + " " + str(Rez.Strings.UnitCalories)],
-            [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null) + bpm],
-            [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null) + bpm],
-            [str(Rez.Strings.StatAvgResp), DrawUtil.formatRate(s[:avgRate] as Float or Null) + brpm],
-            [str(Rez.Strings.StatMinResp), DrawUtil.formatRateWhole(s[:minRate] as Float or Null) + brpm],
-            [str(Rez.Strings.StatMaxResp), DrawUtil.formatRateWhole(s[:maxRate] as Float or Null) + brpm],
-            [str(Rez.Strings.StatAerobic), SummaryStyle.formatTe(s[:aerobicTe] as Float or Null)],
-            [str(Rez.Strings.StatAnaerobic), SummaryStyle.formatTe(s[:anaerobicTe] as Float or Null)]
-        ] as Array<Array<String>>;
-    }
+function rezStr(id as ResourceId) as String {
+    return WatchUi.loadResource(id) as String;
 }

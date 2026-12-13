@@ -120,6 +120,13 @@ class ActivityModel {
     var zoneSecs as Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>;
     private var _zones as Array<Number> or Null = null;
     // Lowest and highest respiration rate while the timer ran
+    // Screenshot tour (CI builds only, see source/Tour.mc): when frozen the
+    // model keeps the values the tour sets instead of reading sensors, and
+    // fixedTimerMs / forceBanner pin the timer and the start-banner line.
+    var frozen as Boolean = false;
+    var fixedTimerMs as Number or Null = null;
+    var forceBanner as Number or Null = null;
+
     var minRespRate as Float or Null = null;
     var maxRespRate as Float or Null = null;
 
@@ -173,12 +180,15 @@ class ActivityModel {
     }
 
     function onSensorInfo(info as Sensor.Info) as Void {
+        if (frozen) {
+            return;
+        }
         heartRate = info.heartRate;
     }
 
     //! The watch's own respiration estimate from
     //! Toybox.ActivityMonitor.Info.respirationRate (API 3.3.0+), if present.
-    //! Respiration rate from ActivityMonitor.Info.respirationRate. Reported
+    //! Reported
     //! to read 4-5 brpm during Breathing-type activities:
     //! https://forums.garmin.com/developer/connect-iq/i/bug-reports/respiration-rate-returning-too-low-values-for-breathing-activity-when-using-connect-iq-api
     private function watchRespRate() as Float or Null {
@@ -241,6 +251,10 @@ class ActivityModel {
     }
 
     function onTick() as Void {
+        if (frozen) {
+            WatchUi.requestUpdate();
+            return;
+        }
         var now = System.getTimer();
         if (state == STATE_PAUSED && now - _pausedAt >= AUTO_SAVE_MS) {
             save();
@@ -362,6 +376,10 @@ class ActivityModel {
     // ------------------------------------------------------------------
 
     function timerMs() as Number {
+        var fixed = fixedTimerMs;
+        if (fixed != null) {
+            return fixed;
+        }
         var info = Activity.getActivityInfo();
         if (info != null && info.timerTime != null) {
             return info.timerTime as Number;

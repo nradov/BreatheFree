@@ -133,7 +133,11 @@ class DataView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.fillRectangle(0, 0, w, Layout.scale(h, 89));
 
-        if (DrawUtil.phase(BANNER_MS, 2) == 0) {
+        var line = m.forceBanner;
+        if (line == null) {
+            line = DrawUtil.phase(BANNER_MS, 2);
+        }
+        if (line == 0) {
             drawBattery(dc, w, h);
         } else {
             drawOptions(dc, Layout.cx(w, Layout.scale(h, 20), Layout.scale(h, 40), cx), w, h);

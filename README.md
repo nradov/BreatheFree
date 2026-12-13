@@ -72,6 +72,8 @@ One-time setup (repository **Settings > Secrets and variables > Actions > New re
 
 Then re-run the workflow from the **Actions** tab.
 
+The same workflow then runs a screenshot tour in the Connect IQ simulator (on a virtual display) for the watches in `tools/screen_devices.txt`: a test build (`tools/tour.jungle` adds `source/Tour.mc`, which normal builds leave out) steps through every screen with fixed sample values, and `tools/ci_screens.py` saves each screen at the watch's native resolution, plus a contact sheet per watch, under `screens/` on the `ci-results` branch.
+
 ## Project layout
 
 ```

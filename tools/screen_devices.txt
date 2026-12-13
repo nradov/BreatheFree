@@ -1,0 +1,21 @@
+# Watches the CI screenshot tour runs on (tools/ci_screens.py): one per
+# screen size, display type and input style.
+descentmk2
+descentmk2s
+fenix5splus
+fr945
+fr55
+fr245
+fr265
+fr965
+epix2pro51mm
+fenix847mm
+venu
+venu3
+venusq2m
+vivoactive4s
+vivoactive5
+instinct2
+instinct2s
+instinct3solar45mm
+instincte40mm

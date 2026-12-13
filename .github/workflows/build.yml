@@ -30,7 +30,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
 
@@ -69,6 +69,7 @@ jobs:
           restore-keys: ciq-${{ env.SDK_VERSION }}-
 
       - name: Download SDK and device files
+        id: sdk
         env:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
@@ -89,24 +90,31 @@ jobs:
       - name: Build every watch
         run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
 
+      - name: Install simulator dependencies
+        if: always() && steps.sdk.outcome == 'success'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
+          ldd "$(dirname "$(which monkeyc)")/simulator" | grep "not found" || true
+
+      - name: Screenshot tour in the simulator
+        if: always() && steps.sdk.outcome == 'success'
+        run: python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
+
       - name: Publish results to the ci-results branch
         if: always()
         run: |
           [ -d ci-results ] || exit 0
-          cat ci-results/build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat ci-results/build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cat ci-results/screens/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          # One commit replacing the branch each time, so screenshots don't
+          # pile up in the repository history.
+          tmp=$(mktemp -d)
+          cp -r ci-results/. "$tmp/"
+          cd "$tmp"
+          git init -q -b ci-results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          tmp=$(mktemp -d)
-          cp -r ci-results "$tmp/"
-          git fetch origin ci-results || true
-          if git rev-parse --verify origin/ci-results >/dev/null 2>&1; then
-            git switch -c ci-results origin/ci-results
-          else
-            git switch --orphan ci-results
-          fi
-          git rm -rq --cached . 2>/dev/null || true
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp -r "$tmp/ci-results/." .
           git add -A
-          git commit -qm "Build results for ${GITHUB_SHA::7}" || exit 0
-          git push origin ci-results
+          git commit -qm "CI results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
