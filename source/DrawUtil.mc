@@ -198,6 +198,16 @@ module DrawUtil {
         return m.format("%d") + ":" + s.format("%02d");
     }
 
+    //! Summary time like the built-in summary: "0:01.7" (tenths) under an
+    //! hour, "1:02:03" above.
+    function formatDurationTenths(ms as Number) as String {
+        if (ms >= 3600000) {
+            return formatDuration(ms);
+        }
+        var total = ms / 1000;
+        return (total / 60).format("%d") + ":" + (total % 60).format("%02d") + "." + ((ms % 1000) / 100).format("%d");
+    }
+
     //! Breaths per minute: one decimal below 10 (slow paced breathing),
     //! whole numbers above.
     function formatRate(rate as Float or Null) as String {

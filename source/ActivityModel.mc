@@ -14,7 +14,8 @@ enum AppState {
     STATE_READY,      // activity selected, timer not started
     STATE_RECORDING,  // timer running
     STATE_PAUSED,     // timer stopped, activity not yet saved
-    STATE_SAVED       // activity saved, summary showing
+    STATE_SAVED       // finished, summary showing (file written on Done/exit,
+                      // or discarded with Delete)
 }
 
 // Values of the "activityType" setting.
@@ -100,6 +101,11 @@ class ActivityModel {
 
     // Captured when the activity is saved
     var summary as Dictionary or Null = null;
+    // Completed laps: [lap number, lap time ms, avg resp rate or null]
+    var laps as Array<Array> = [] as Array<Array>;
+    // Lowest and highest respiration rate while the timer ran
+    var minRespRate as Float or Null = null;
+    var maxRespRate as Float or Null = null;
 
     private var _session as ActivityRecording.Session or Null = null;
     private var _rateField as FitContributor.Field or Null = null;
@@ -200,6 +206,12 @@ class ActivityModel {
             if (rate != null) {
                 _rateSum += rate * dt;
                 _rateSecs += dt;
+                if (minRespRate == null || rate < minRespRate) {
+                    minRespRate = rate;
+                }
+                if (maxRespRate == null || rate > maxRespRate) {
+                    maxRespRate = rate;
+                }
                 _lapRateSum += rate * dt;
                 _lapRateSecs += dt;
             }
@@ -329,6 +341,7 @@ class ActivityModel {
         var now = timerMs();
         updateFitFields();
         session.addLap();
+        laps.add([lapNumber, now - lapStartMs, lapAverageRespRate()]);
 
         lapAlertNumber = lapNumber;
         lapAlertTimeMs = now - lapStartMs;
@@ -349,21 +362,60 @@ class ActivityModel {
         }
         updateFitFields();
         var info = Activity.getActivityInfo();
+        var aerobic = null;
+        var anaerobic = null;
+        var calories = null;
+        var elapsed = null;
+        if (info != null) {
+            if (info has :trainingEffect) {
+                aerobic = info.trainingEffect;
+            }
+            if (info has :anaerobicTrainingEffect) {
+                anaerobic = info.anaerobicTrainingEffect;
+            }
+            calories = info.calories;
+            elapsed = info.elapsedTime;
+        }
+        laps.add([lapNumber, lapTimeMs(), lapAverageRespRate()]);
         summary = {
             :name => activitySessionName(activityType),
             :timeMs => timerMs(),
+            :elapsedMs => elapsed,
             :avgRate => averageRespRate(),
+            :minRate => minRespRate,
+            :maxRate => maxRespRate,
             :avgHr => info != null ? info.averageHeartRate : null,
             :maxHr => info != null ? info.maxHeartRate : null,
+            :calories => calories,
+            :aerobicTe => aerobic,
+            :anaerobicTe => anaerobic,
             :laps => lapNumber
         };
         if (session.isRecording()) {
             session.stop();
         }
-        session.save();
-        _session = null;
+        // The file is written when the user leaves the summary (Done, BACK
+        // or exiting the app), so that Delete can still discard it.
         state = STATE_SAVED;
         alert(Attention.TONE_SUCCESS);
+    }
+
+    //! Write the finished activity (summary Done / BACK / app exit).
+    function commitSave() as Void {
+        var session = _session;
+        if (session != null) {
+            session.save();
+        }
+        _session = null;
+    }
+
+    //! Delete the finished activity from the summary menu.
+    function deleteActivity() as Void {
+        var session = _session;
+        if (session != null) {
+            session.discard();
+        }
+        _session = null;
     }
 
     function discard() as Void {
@@ -391,8 +443,11 @@ class ActivityModel {
             flashTimer.stop();
             _flashTimer = null;
         }
-        if (_session != null && (state == STATE_RECORDING || state == STATE_PAUSED)) {
-            save();
+        if (_session != null && state != STATE_READY) {
+            if (state != STATE_SAVED) {
+                save();
+            }
+            commitSave();
         }
         Sensor.enableSensorEvents(null);
     }

@@ -87,9 +87,9 @@ class MenuScreen extends WatchUi.View {
 
 class MenuScreenDelegate extends WatchUi.BehaviorDelegate {
     private var _view as MenuScreen;
-    private var _handler as PauseMenuHandler or DiscardMenuHandler;
+    private var _handler as PauseMenuHandler or DiscardMenuHandler or DeleteMenuHandler;
 
-    function initialize(view as MenuScreen, handler as PauseMenuHandler or DiscardMenuHandler) {
+    function initialize(view as MenuScreen, handler as PauseMenuHandler or DiscardMenuHandler or DeleteMenuHandler) {
         BehaviorDelegate.initialize();
         _view = view;
         _handler = handler;
@@ -172,13 +172,16 @@ class StopMenuHeader {
 
 //! Discard? header: the question centered on row 87 (of a 140 px header).
 class DiscardHeader {
-    function initialize() {
+    private var _text as String;
+
+    //! A question such as "Discard?" or "Delete?".
+    function initialize(text as String) {
+        _text = text;
     }
 
     function draw(dc as Graphics.Dc, th as Number) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth() / 2, (th * 87 / 140.0).toNumber(), Graphics.FONT_MEDIUM,
-            WatchUi.loadResource(Rez.Strings.ConfirmDiscard) as String,
+        dc.drawText(dc.getWidth() / 2, (th * 87 / 140.0).toNumber(), Graphics.FONT_MEDIUM, _text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
@@ -195,11 +198,20 @@ module StopMenu {
 
     //! Discard? with No selected first, as on the built-in prompt.
     function confirmDiscard() as Void {
-        var view = new $.MenuScreen(new $.DiscardHeader(),
+        var view = new $.MenuScreen(new $.DiscardHeader(str(Rez.Strings.ConfirmDiscard)),
             [:no, :yes] as Array<Symbol>,
             [str(Rez.Strings.MenuNo), str(Rez.Strings.MenuYes)] as Array<String>,
             false);
         WatchUi.pushView(view, new $.MenuScreenDelegate(view, new $.DiscardMenuHandler()), WatchUi.SLIDE_UP);
+    }
+
+    //! Delete? (from the summary menu) with No selected first.
+    function confirmDelete() as Void {
+        var view = new $.MenuScreen(new $.DiscardHeader(str(Rez.Strings.ConfirmDelete)),
+            [:no, :yes] as Array<Symbol>,
+            [str(Rez.Strings.MenuNo), str(Rez.Strings.MenuYes)] as Array<String>,
+            false);
+        WatchUi.pushView(view, new $.MenuScreenDelegate(view, new $.DeleteMenuHandler()), WatchUi.SLIDE_UP);
     }
 
     function str(id as ResourceId) as String {

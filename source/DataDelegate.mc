@@ -121,7 +121,8 @@ class PauseMenuHandler {
             WatchUi.popView(WatchUi.SLIDE_DOWN);
         } else if (id == :save) {
             m.save();
-            WatchUi.switchToView(new SummaryView(), new SummaryDelegate(), WatchUi.SLIDE_UP);
+            var summary = new SummaryView();
+            WatchUi.switchToView(summary, new SummaryDelegate(summary), WatchUi.SLIDE_UP);
         } else if (id == :discard) {
             StopMenu.confirmDiscard();
         }
@@ -145,6 +146,25 @@ class DiscardMenuHandler {
     function select(id as Symbol) as Void {
         if (id == :yes) {
             getModel().discard();
+            System.exit();
+        }
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+
+    function back() as Void {
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
+//! Delete? prompt from the summary menu: Yes discards the activity and
+//! exits; No goes back to the menu.
+class DeleteMenuHandler {
+    function initialize() {
+    }
+
+    function select(id as Symbol) as Void {
+        if (id == :yes) {
+            getModel().deleteActivity();
             System.exit();
         }
         WatchUi.popView(WatchUi.SLIDE_DOWN);
