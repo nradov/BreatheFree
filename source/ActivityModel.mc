@@ -8,6 +8,7 @@ import Toybox.Lang;
 import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.UserProfile;
 import Toybox.WatchUi;
@@ -246,6 +247,36 @@ class ActivityModel {
         WatchUi.requestUpdate();
     }
 
+    //! The user's heart rate zones: [zone 1 min, zone 1-5 max]. Falls back
+    //! to Garmin's default zones (50/60/70/80/90/100% of max heart rate,
+    //! max = 220 - age, or 185 if the birth year is unknown) when the
+    //! device has none, e.g. in the simulator.
+    private function loadHeartRateZones() as Array<Number> {
+        try {
+            var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
+            if (zones != null && zones.size() >= 6 && zones[5] > zones[0] && zones[0] > 0) {
+                return zones;
+            }
+        } catch (e) {
+        }
+        var maxHr = 185;
+        try {
+            var birthYear = UserProfile.getProfile().birthYear;
+            if (birthYear != null) {
+                var year = Gregorian.info(Time.now(), Time.FORMAT_SHORT).year as Number;
+                maxHr = 220 - (year - birthYear);
+            }
+        } catch (e) {
+        }
+        if (maxHr < 120) {
+            maxHr = 120;
+        } else if (maxHr > 220) {
+            maxHr = 220;
+        }
+        return [maxHr * 50 / 100, maxHr * 60 / 100, maxHr * 70 / 100, maxHr * 80 / 100,
+            maxHr * 90 / 100, maxHr] as Array<Number>;
+    }
+
     //! Lap average heart rate and time in zones, while the timer runs.
     private function accumulateHeartRate(dt as Float) as Void {
         var hr = heartRate;
@@ -325,12 +356,7 @@ class ActivityModel {
         var session = _session;
         if (session == null) {
             startMoment = Time.now();
-            try {
-                var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
-                _zones = (zones != null && zones.size() >= 6) ? zones : null;
-            } catch (e) {
-                _zones = null;
-            }
+            _zones = loadHeartRateZones();
             activityType = readActivityType();
             var strength = activityType == TYPE_STRENGTH;
             session = ActivityRecording.createSession({
