@@ -40,7 +40,7 @@ for i, (r, a) in enumerate([(R + 110, 0.07), (R + 72, 0.11), (R + 38, 0.16)]):
     c.set_source_rgba(0.55, 0.95, 1.0, a); c.set_line_width(14 - 3 * i)
     c.arc(cx, cy, r, 0, 2 * math.pi); c.stroke()
 c.set_source_rgb(0.16, 0.17, 0.19)
-for ang in (-60, -15, 195, 150, 225):
+for ang in (30, -30, 150, 180, 210):  # START, BACK/LAP, LIGHT, UP/MENU, DOWN (as on the Descent Mk2)
     a = math.radians(ang); bx = cx + (R + 30) * math.cos(a); by = cy - (R + 30) * math.sin(a)
     c.save(); c.translate(bx, by); c.rotate(-a); c.rectangle(-14, -13, 32, 26); c.fill(); c.restore()
 bz = cairo.RadialGradient(cx - 60, cy - 80, 30, cx, cy, R + 34)
