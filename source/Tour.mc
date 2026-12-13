@@ -107,7 +107,7 @@ class TourRunner {
         } else if (name.find("font-") == 0) {
             // Font measurement frames: digits in one font, with the
             // metrics the watch reports for it
-            var font = FontView.FONTS[step - 2] as Graphics.FontDefinition;  // steps 2-10
+            var font = $.TOUR_FONTS[step - 2];  // steps 2-10
             System.println("BFFONT " + name + " " + Graphics.getFontHeight(font) + " "
                 + Graphics.getFontAscent(font) + " " + Graphics.getFontDescent(font));
             switchTo(new FontView(font), none);
@@ -237,17 +237,18 @@ class CalibView extends WatchUi.View {
     }
 }
 
+(:tour)
+const TOUR_FONTS = [
+    Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM,
+    Graphics.FONT_LARGE, Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM,
+    Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT
+] as Array<Graphics.FontDefinition>;
+
 //! Digits "0123456789" in one font, white on black, centered with
 //! TEXT_JUSTIFY_VCENTER, so the CI script can measure the real digit
 //! height and position for each font on each watch.
 (:tour)
 class FontView extends WatchUi.View {
-    const FONTS = [
-        Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM,
-        Graphics.FONT_LARGE, Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM,
-        Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT
-    ];
-
     private var _font as Graphics.FontDefinition;
 
     function initialize(font as Graphics.FontDefinition) {
