@@ -38,6 +38,11 @@ const FIELD_LAP_RESP_RATE = 4;
 const STOP_MENU_IDLE_MS = 10000;
 // How long the lap banner stays on screen.
 const LAP_ALERT_MS = 4000;
+// Start/stop icon flash (green arrow / red square), as on the built-in
+// profiles.
+const FLASH_MS = 1000;
+const FLASH_START = 1;
+const FLASH_STOP = 2;
 // Averages need at least this much respiration data.
 const MIN_AVERAGE_S = 10.0;
 
@@ -82,6 +87,12 @@ class ActivityModel {
     // Stop menu: whether it is open, and when the stopped data screen was
     // last shown or touched (for the 10 s return to the menu).
     var stopMenuOpen as Boolean = false;
+
+    // Start/stop icon flash
+    var flashKind as Number = 0;
+    var flashUntil as Number = 0;
+    private var _flashTimer as Timer.Timer or Null = null;
+    private var _menuAfterFlash as Boolean = false;
     var pausedIdleSince as Number = 0;
 
     // Captured when the activity is saved
@@ -102,6 +113,7 @@ class ActivityModel {
 
     function initialize() {
         lapAlertUntil = System.getTimer();  // already expired
+        flashUntil = lapAlertUntil;
         activityType = readActivityType();
     }
 
@@ -249,8 +261,10 @@ class ActivityModel {
         session.start();
         state = STATE_RECORDING;
         alert(Attention.TONE_START);
+        flash(FLASH_START, false);
     }
 
+    //! Stop the timer: flash the red square, then open the stop menu.
     function pause() as Void {
         var session = _session;
         if (session != null && session.isRecording()) {
@@ -259,6 +273,11 @@ class ActivityModel {
         }
         state = STATE_PAUSED;
         alert(Attention.TONE_STOP);
+        // The menu opens when the flash ends; keep the 10 s idle check from
+        // opening it first.
+        stopMenuOpen = true;
+        pausedIdleSince = System.getTimer();
+        flash(FLASH_STOP, true);
     }
 
     function resume() as Void {
@@ -268,6 +287,31 @@ class ActivityModel {
         }
         state = STATE_RECORDING;
         alert(Attention.TONE_START);
+        flash(FLASH_START, false);
+    }
+
+    //! Show the start or stop icon for FLASH_MS.
+    private function flash(kind as Number, openMenuAfter as Boolean) as Void {
+        flashKind = kind;
+        flashUntil = System.getTimer() + FLASH_MS;
+        _menuAfterFlash = openMenuAfter;
+        var timer = _flashTimer;
+        if (timer == null) {
+            timer = new Timer.Timer();
+            _flashTimer = timer;
+        } else {
+            timer.stop();
+        }
+        timer.start(method(:onFlashEnd), FLASH_MS, false);
+        WatchUi.requestUpdate();
+    }
+
+    function onFlashEnd() as Void {
+        WatchUi.requestUpdate();
+        if (_menuAfterFlash && state == STATE_PAUSED) {
+            _menuAfterFlash = false;
+            StopMenu.show();
+        }
     }
 
     function lap() as Void {
@@ -334,6 +378,11 @@ class ActivityModel {
         if (timer != null) {
             timer.stop();
             _timer = null;
+        }
+        var flashTimer = _flashTimer;
+        if (flashTimer != null) {
+            flashTimer.stop();
+            _flashTimer = null;
         }
         if (_session != null && (state == STATE_RECORDING || state == STATE_PAUSED)) {
             save();

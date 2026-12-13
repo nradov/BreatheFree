@@ -54,6 +54,28 @@ class DataView extends WatchUi.View {
         } else {
             drawDataScreen(dc, m);
         }
+        if (DrawUtil.before(m.flashUntil)) {
+            drawFlash(dc, m.flashKind);
+        }
+    }
+
+    //! Large icon flashed for a moment on start (green right arrow) and
+    //! stop (red square), as on the built-in profiles.
+    private function drawFlash(dc as Graphics.Dc, kind as Number) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var cy = h / 2;
+        var s = (h * 0.4).toNumber();
+        if (kind == FLASH_START) {
+            dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+            var left = cx - (s * 0.37).toNumber();
+            dc.fillPolygon([[left, cy - s / 2], [left, cy + s / 2], [left + (s * 0.87).toNumber(), cy]]);
+        } else if (kind == FLASH_STOP) {
+            var side = (h * 0.3).toNumber();
+            dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(cx - side / 2, cy - side / 2, side, side);
+        }
     }
 
     // ------------------------------------------------------------------

@@ -42,8 +42,8 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
         if (m.state == STATE_READY) {
             m.start();
         } else if (m.state == STATE_RECORDING) {
+            // Flashes the red square, then opens the stop menu.
             m.pause();
-            showPauseMenu();
         } else if (m.state == STATE_PAUSED) {
             m.resume();
         }
