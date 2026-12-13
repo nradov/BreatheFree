@@ -78,7 +78,7 @@ jobs:
           connect-iq-sdk-manager agreement accept --agreement-hash="$CIQ_AGREEMENT_HASH"
           connect-iq-sdk-manager login
           connect-iq-sdk-manager sdk set "$SDK_VERSION"
-          connect-iq-sdk-manager device download --manifest=manifest.xml
+          connect-iq-sdk-manager device download --manifest=manifest.xml --include-fonts
           echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
 
       - name: Throwaway signing key
