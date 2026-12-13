@@ -16,7 +16,6 @@
     <string id="LabelStress">STRESS</string>
     <string id="LabelLapTime">LAP TIME</string>
     <string id="LabelAvgResp">AVG RESP</string>
-    <string id="LabelStopped">STOPPED</string>
     <string id="LabelLap">LAP</string>
     <string id="LabelTotalTime">TOTAL TIME</string>
 

@@ -29,7 +29,6 @@ class DataView extends WatchUi.View {
             :stress => str(Rez.Strings.LabelStress),
             :lapTime => str(Rez.Strings.LabelLapTime),
             :totalTime => str(Rez.Strings.LabelTotalTime),
-            :stopped => str(Rez.Strings.LabelStopped),
             :lap => str(Rez.Strings.LabelLap),
             :options => str(Rez.Strings.HintOptions)
         };
@@ -192,19 +191,14 @@ class DataView extends WatchUi.View {
             DrawUtil.formatRate(m.respRate), [topTop, y1 - 2],
             DrawUtil.widthAt(dc, topTop) - 16, text, text);
 
-        // Middle left: timer. While stopped the label reads STOPPED and the
-        // value flashes, as on the built-in activities.
+        // Middle left: timer
         var halfW = DrawUtil.widthAt(dc, y1) / 2;
         var midLabelY = (h * 0.414).toNumber();
         var midBand = [(h * 0.455).toNumber(), (h * 0.61).toNumber()];
         var leftX = cx - halfW / 2 - 1;
-        var paused = m.state == STATE_PAUSED;
-        DrawUtil.drawField(dc, leftX, paused ? label(:stopped) : label(:timer), midLabelY,
-            "", midBand, halfW - 8, paused ? Graphics.COLOR_RED : text, text);
-        if (!(paused && DrawUtil.phase(1000, 2) == 1)) {
-            DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
-                halfW - 8, COLOR_TEXT);
-        }
+        DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, halfW - 8, text, text);
+        DrawUtil.drawTimerValue(dc, m.timerMs(), m.state != STATE_RECORDING, leftX, midBand,
+            halfW - 8, COLOR_TEXT);
 
         // Middle right: stress
         DrawUtil.drawField(dc, cx + halfW / 2 + 1, label(:stress), midLabelY,
@@ -215,6 +209,12 @@ class DataView extends WatchUi.View {
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : "--";
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
             [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - 8, text, text);
+
+        // While stopped, the built-in profiles keep the TIMER label and show
+        // the red ring around the display instead.
+        if (m.state == STATE_PAUSED) {
+            DrawUtil.drawStopRing(dc);
+        }
     }
 
     // ------------------------------------------------------------------

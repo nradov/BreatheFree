@@ -33,6 +33,9 @@ const FIELD_RESP_RATE = 0;
 const FIELD_AVG_RESP_RATE = 2;
 const FIELD_LAP_RESP_RATE = 4;
 
+// While stopped, the stop menu comes back after this long without input,
+// as on the built-in profiles.
+const STOP_MENU_IDLE_MS = 10000;
 // How long the lap banner stays on screen.
 const LAP_ALERT_MS = 4000;
 // Averages need at least this much respiration data.
@@ -75,6 +78,11 @@ class ActivityModel {
     var lapAlertNumber as Number = 0;
     var lapAlertTimeMs as Number = 0;
     var lapAlertTotalMs as Number = 0;
+
+    // Stop menu: whether it is open, and when the stopped data screen was
+    // last shown or touched (for the 10 s return to the menu).
+    var stopMenuOpen as Boolean = false;
+    var pausedIdleSince as Number = 0;
 
     // Captured when the activity is saved
     var summary as Dictionary or Null = null;
@@ -150,8 +158,16 @@ class ActivityModel {
         return null;
     }
 
+    //! Call on user input while the stopped data screen is showing.
+    function noteInput() as Void {
+        pausedIdleSince = System.getTimer();
+    }
+
     function onTick() as Void {
         var now = System.getTimer();
+        if (state == STATE_PAUSED && !stopMenuOpen && now - pausedIdleSince >= STOP_MENU_IDLE_MS) {
+            StopMenu.show();
+        }
         stressScore = watchStressScore();
         var dt = (now - _lastTickMs) / 1000.0;
         _lastTickMs = now;

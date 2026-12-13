@@ -15,6 +15,7 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
         var key = keyEvent.getKey();
         var m = getModel();
+        m.noteInput();
 
         if (key == WatchUi.KEY_ENTER) {
             startStop(m);
@@ -69,12 +70,14 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     //! Screen taps do nothing (the built-in apps also need a button press
     //! to start, stop or lap).
     function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        getModel().noteInput();
         return true;
     }
 
     //! Swipe right on touch screens. Ignored during an activity so it can't
     //! be abandoned by accident; before start it leaves the app.
     function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
+        getModel().noteInput();
         if (swipeEvent.getDirection() == WatchUi.SWIPE_RIGHT) {
             return getModel().state != STATE_READY;
         }
@@ -82,6 +85,7 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() as Boolean {
+        getModel().noteInput();
         if (getModel().state == STATE_READY) {
             SettingsMenu.show();
         }
@@ -91,6 +95,7 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     //! UP before start opens the settings, like "Options" on the built-in
     //! profiles. During an activity UP and DOWN do nothing.
     function onPreviousPage() as Boolean {
+        getModel().noteInput();
         if (getModel().state == STATE_READY) {
             SettingsMenu.show();
         }
@@ -98,6 +103,7 @@ class DataDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onNextPage() as Boolean {
+        getModel().noteInput();
         return true;
     }
 }
@@ -110,6 +116,7 @@ class PauseMenuHandler {
     function select(id as Symbol) as Void {
         var m = getModel();
         if (id == :resume) {
+            m.stopMenuOpen = false;
             m.resume();
             WatchUi.popView(WatchUi.SLIDE_DOWN);
         } else if (id == :save) {
@@ -120,8 +127,12 @@ class PauseMenuHandler {
         }
     }
 
-    //! Back returns to the stopped data screen; START there resumes.
+    //! Back returns to the stopped data screen (red ring); START there
+    //! resumes. After 10 s without input the menu comes back.
     function back() as Void {
+        var m = getModel();
+        m.stopMenuOpen = false;
+        m.noteInput();
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }

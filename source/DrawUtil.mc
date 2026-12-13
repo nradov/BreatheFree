@@ -146,6 +146,25 @@ module DrawUtil {
         return Graphics.FONT_XTINY;
     }
 
+    //! Red ring around the display shown while the timer is stopped
+    //! (built-in: 6 px of #F80000 on a 280 px screen).
+    function drawStopRing(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var pen = (w * 6 / 280.0 + 0.5).toNumber();
+        if (pen < 2) {
+            pen = 2;
+        }
+        dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(pen);
+        if (isRound()) {
+            dc.drawCircle(w / 2, h / 2, w / 2 - pen / 2);
+        } else {
+            dc.drawRectangle(pen / 2, pen / 2, w - pen, h - pen);
+        }
+        dc.setPenWidth(1);
+    }
+
     function drawHeart(dc as Graphics.Dc, cx as Number, cy as Number, size as Number, color as Graphics.ColorType) as Void {
         var r = size / 4;
         if (r < 2) {

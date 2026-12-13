@@ -80,15 +80,7 @@ class MenuScreen extends WatchUi.View {
         dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + px(h, 8)]]);
 
         if (_ring) {
-            var pen = px(w, 6);
-            dc.setColor(0xF80000, Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(pen);
-            if (DrawUtil.isRound()) {
-                dc.drawCircle(cx, h / 2, cx - pen / 2);
-            } else {
-                dc.drawRectangle(pen / 2, pen / 2, w - pen, h - pen);
-            }
-            dc.setPenWidth(1);
+            DrawUtil.drawStopRing(dc);
         }
     }
 }
@@ -193,6 +185,7 @@ class DiscardHeader {
 
 module StopMenu {
     function show() as Void {
+        $.getModel().stopMenuOpen = true;
         var view = new $.MenuScreen(new $.StopMenuHeader(),
             [:resume, :save, :discard] as Array<Symbol>,
             [str(Rez.Strings.MenuResume), str(Rez.Strings.MenuSave), str(Rez.Strings.MenuDiscard)] as Array<String>,
