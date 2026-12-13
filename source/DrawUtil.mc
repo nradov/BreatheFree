@@ -57,13 +57,32 @@ module DrawUtil {
         return (2 * Math.sqrt(sq)).toNumber();
     }
 
-    //! Largest value font that fits text into maxW x maxH.
-    function fitFont(dc as Graphics.Dc, text as String, maxW as Number, maxH as Number) as Graphics.FontDefinition {
+    // Digits fill only part of a font's box (getFontHeight includes
+    // generous padding above and below). Garmin's device reference names
+    // the number fonts by digit size, e.g. FONT_NUMBER_MEDIUM on the
+    // Descent Mk3 43mm: height 100, BIONIC_..._NUMBER_51, so digits are
+    // about 51% of the font height; text-font capitals about 68%.
+    const NUMBER_DIGIT_RATIO = 0.51;
+    const TEXT_DIGIT_RATIO = 0.68;
+
+    function isNumberFont(font as Graphics.FontDefinition) as Boolean {
+        return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
+            || font == Graphics.FONT_NUMBER_MEDIUM || font == Graphics.FONT_NUMBER_MILD;
+    }
+
+    //! Estimated height in pixels of a digit drawn in font.
+    function digitHeight(dc as Graphics.Dc, font as Graphics.FontDefinition) as Number {
+        var ratio = isNumberFont(font) ? NUMBER_DIGIT_RATIO : TEXT_DIGIT_RATIO;
+        return (dc.getFontHeight(font) * ratio + 0.5).toNumber();
+    }
+
+    //! Largest value font whose digits are at most digitH tall (positions
+    //! in the code are measured digit rows from the built-in screens) and
+    //! whose text fits maxW.
+    function fitFont(dc as Graphics.Dc, text as String, maxW as Number, digitH as Number) as Graphics.FontDefinition {
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var font = VALUE_FONTS[i] as Graphics.FontDefinition;
-            // Number fonts carry generous internal padding, so allow the
-            // font box to overflow the band a little.
-            if (dc.getTextWidthInPixels(text, font) <= maxW && dc.getFontHeight(font) <= maxH * 1.15) {
+            if (digitHeight(dc, font) <= digitH * 1.08 && dc.getTextWidthInPixels(text, font) <= maxW) {
                 return font;
             }
         }
@@ -111,33 +130,43 @@ module DrawUtil {
 
     //! Timer value like the built-in Timer field: "0:16" with the
     //! hundredths as a superscript when showHundredths is true and the
-    //! time is under an hour. On the built-in stop screen the superscript
-    //! digits are about half the height of the main digits, top-aligned
-    //! with them, after a gap of 17% of the digit height.
+    //! time is under an hour. band is the measured digit rows of the main
+    //! digits. Built-in (Descent Mk2): superscript digits about 45% of the
+    //! main digit height (36 -> 16 px, 54 -> 25 px), never taller than
+    //! 25 px on a 280 px screen, top-aligned with the main digits, after a
+    //! gap of about 17% of the digit height.
     function drawTimerValue(dc as Graphics.Dc, ms as Number, showHundredths as Boolean, cx as Number,
             band as Array<Number>, maxW as Number, color as Graphics.ColorType) as Void {
         var main = formatDuration(ms);
         var sup = (showHundredths && ms < 3600000) ? ((ms % 1000) / 10).format("%02d") : "";
         var top = band[0];
         var bandH = band[1] - top;
-        var gap = sup.length() > 0 ? (bandH * 0.17).toNumber() : 0;
+        var supCap = Layout.scale(dc.getHeight(), 25);
 
         // Largest main font that fits with its superscript
         var font = Graphics.FONT_XTINY;
         var supFont = Graphics.FONT_XTINY;
+        var gap = 0;
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var f = VALUE_FONTS[i] as Graphics.FontDefinition;
-            if (dc.getFontHeight(f) > bandH * 1.15) {
+            var d = digitHeight(dc, f);
+            if (d > bandH * 1.08) {
                 continue;
             }
-            var sf = superscriptFont(dc, f);
+            var target = (d * 0.45).toNumber();
+            if (target > supCap) {
+                target = supCap;
+            }
+            var sf = superscriptFont(dc, target);
+            var g = sup.length() > 0 ? (d * 0.17).toNumber() : 0;
             var total = dc.getTextWidthInPixels(main, f);
             if (sup.length() > 0) {
-                total += gap + dc.getTextWidthInPixels(sup, sf);
+                total += g + dc.getTextWidthInPixels(sup, sf);
             }
             if (total <= maxW) {
                 font = f;
                 supFont = sf;
+                gap = g;
                 break;
             }
         }
@@ -149,20 +178,19 @@ module DrawUtil {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left, cy, font, main, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (sup.length() > 0) {
-            // Center the superscript a quarter of the digit height above the
-            // main digits' center, which top-aligns digits half as tall.
-            dc.drawText(left + mainW + gap, cy - bandH / 4, supFont, sup,
+            // Top-align the superscript digits with the main digits
+            var digitTop = cy - digitHeight(dc, font) / 2;
+            dc.drawText(left + mainW + gap, digitTop + digitHeight(dc, supFont) / 2, supFont, sup,
                 Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
-    //! Largest text font no taller than half of the given font.
-    function superscriptFont(dc as Graphics.Dc, font as Graphics.FontDefinition) as Graphics.FontDefinition {
-        var limit = dc.getFontHeight(font) / 2;
+    //! Largest text font whose digits are at most digitH tall.
+    function superscriptFont(dc as Graphics.Dc, digitH as Number) as Graphics.FontDefinition {
         var fonts = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY];
         for (var i = 0; i < fonts.size(); i++) {
             var f = fonts[i] as Graphics.FontDefinition;
-            if (dc.getFontHeight(f) <= limit) {
+            if (digitHeight(dc, f) <= digitH * 1.1) {
                 return f;
             }
         }

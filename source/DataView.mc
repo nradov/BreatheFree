@@ -13,6 +13,8 @@ class DataView extends WatchUi.View {
     const COLOR_SEPARATOR = 0xBF6B3D;
     // Battery fill in the start banner (sampled: 0,173,0).
     const COLOR_BATTERY = Graphics.COLOR_DK_GREEN;
+    // Lap number on the lap banner (sampled: 173,173,173).
+    const COLOR_LAP_NUMBER = 0xADADAD;
 
     private var _s as Dictionary<Symbol, String> = {} as Dictionary<Symbol, String>;
 
@@ -26,9 +28,6 @@ class DataView extends WatchUi.View {
             :resp => str(Rez.Strings.LabelRespRate),
             :hr => str(Rez.Strings.LabelHeartRate),
             :stress => str(Rez.Strings.LabelStress),
-            :lapTime => str(Rez.Strings.LabelLapTime),
-            :totalTime => str(Rez.Strings.LabelTotalTime),
-            :lap => str(Rez.Strings.LabelLap),
             :options => str(Rez.Strings.HintOptions)
         };
     }
@@ -72,7 +71,7 @@ class DataView extends WatchUi.View {
         var heart = s[3] / 4;
         DrawUtil.drawHeart(dc, cx, cy - s[3] / 5, heart, Graphics.COLOR_WHITE);
         var text = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
-        var font = DrawUtil.fitFont(dc, text, s[2] * 7 / 10, s[3] * 2 / 5);
+        var font = DrawUtil.fitFont(dc, text, s[2] * 7 / 10, s[3] / 3);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy + s[3] / 7, font, text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -262,8 +261,11 @@ class DataView extends WatchUi.View {
 
         // Top: respiration rate. Built-in: label capitals on rows 28-38,
         // value centered on row 70.
-        var topTop = Layout.scale(h, 43);
-        var topBottom = Layout.scale(h, 97);
+        // Value digit rows measured on the built-in Cardio screen (Descent
+        // Mk2): top 46-94 and bottom 202-250 (49 px digits), middle 131-166
+        // (36 px digits).
+        var topTop = Layout.scale(h, 46);
+        var topBottom = Layout.scale(h, 95);
         var labelTop = Layout.scale(h, 26);
         if (showTop) {
             DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), label(:resp), Layout.scale(h, 33),
@@ -276,7 +278,7 @@ class DataView extends WatchUi.View {
         var rowW = DrawUtil.widthAt(dc, y1);
         var halfW = rowW / 2;
         var midLabelY = (h * 0.414).toNumber();
-        var midBand = [(h * 0.455).toNumber(), (h * 0.61).toNumber()];
+        var midBand = [Layout.scale(h, 131), Layout.scale(h, 167)];
         var leftX = stress ? cx - halfW / 2 : cx;
         var midW = stress ? halfW - Layout.scale(w, 8) : rowW - Layout.scale(w, 16);
         DrawUtil.drawField(dc, leftX, label(:timer), midLabelY, "", midBand, midW, text, text);
@@ -289,10 +291,11 @@ class DataView extends WatchUi.View {
         }
 
         // Bottom: heart rate, label above a large value
-        var botTop = (h * 0.72).toNumber();
+        var botTop = Layout.scale(h, 202);
+        var botBottom = Layout.scale(h, 251);
         var hrText = m.hasHeartRate() ? DrawUtil.formatNumber(m.heartRate) : DrawUtil.EMPTY;
         DrawUtil.drawField(dc, cx, label(:hr), (h * 0.679).toNumber(), hrText,
-            [botTop, (h * 0.98).toNumber()], DrawUtil.widthAt(dc, (h * 0.85).toNumber()) - Layout.scale(w, 8), text, text);
+            [botTop, botBottom], DrawUtil.widthAt(dc, botBottom) - Layout.scale(w, 8), text, text);
 
         // While stopped, the built-in profiles keep the TIMER label and show
         // the red ring around the display instead.
@@ -308,38 +311,30 @@ class DataView extends WatchUi.View {
     // Lap banner
     // ------------------------------------------------------------------
 
-    //! Like the built-in lap banner: lap number, then the last lap time
-    //! and the total time.
+    //! Like the built-in lap banner (Descent Mk2, black whatever the
+    //! background setting): the lap number in grey (digits on rows 20-68),
+    //! the lap time large (rows 92-159) and the total time below it (rows
+    //! 185-238), both with superscript hundredths, no labels or lines.
     private function drawLapAlert(dc as Graphics.Dc, m as ActivityModel) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
-        var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        var text = Theme.dataText();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
 
-        var y1 = (h * 0.24).toNumber();
-        var mid = (h * 0.58).toNumber();
-        // Upper block centered clear of the Instinct subscreen
-        var topX = Layout.cx(w, 0, mid, cx);
+        var numTop = Layout.scale(h, 20);
+        var numBottom = Layout.scale(h, 69);
+        var number = m.lapAlertNumber.format("%d");
+        var font = DrawUtil.fitFont(dc, number, Layout.room(w, numTop, numBottom, w), numBottom - numTop);
+        dc.setColor(Theme.ink(COLOR_LAP_NUMBER, Graphics.COLOR_WHITE), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(Layout.cx(w, numTop, numBottom, cx), (numTop + numBottom) / 2, font, number,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
-        dc.setColor(text, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(topX, (h * 0.15).toNumber(), Graphics.FONT_SMALL,
-            label(:lap) + " " + m.lapAlertNumber.format("%d"), justify);
-
-        dc.setColor(Theme.ink(COLOR_SEPARATOR, text), Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(Layout.thickness(w, 2));
-        dc.drawLine(0, y1, w, y1);
-        dc.drawLine(0, mid, w, mid);
-        dc.setPenWidth(1);
-
-        DrawUtil.drawField(dc, topX, label(:lapTime), y1 + (h * 0.05).toNumber(),
-            DrawUtil.formatDuration(m.lapAlertTimeMs),
-            [y1 + (h * 0.09).toNumber(), mid - Layout.scale(h, 2)],
-            Layout.room(w, 0, mid, DrawUtil.widthAt(dc, y1) - Layout.scale(w, 20)), text, text);
-
-        var bottom = (h * 0.86).toNumber();
-        DrawUtil.drawField(dc, cx, label(:totalTime), (h * 0.9).toNumber(),
-            DrawUtil.formatDuration(m.lapAlertTotalMs),
-            [mid + Layout.scale(h, 2), bottom], DrawUtil.widthAt(dc, bottom) - Layout.scale(w, 20), text, text);
+        var lapBand = [Layout.scale(h, 92), Layout.scale(h, 160)];
+        DrawUtil.drawTimerValue(dc, m.lapAlertTimeMs, true, cx, lapBand,
+            DrawUtil.widthAt(dc, lapBand[0]) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
+        var totalBand = [Layout.scale(h, 185), Layout.scale(h, 239)];
+        DrawUtil.drawTimerValue(dc, m.lapAlertTotalMs, true, cx, totalBand,
+            DrawUtil.widthAt(dc, totalBand[1]) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
     }
 }
