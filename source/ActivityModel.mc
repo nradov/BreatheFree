@@ -7,7 +7,9 @@ import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.Sensor;
 import Toybox.System;
+import Toybox.Time;
 import Toybox.Timer;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 enum AppState {
@@ -101,8 +103,14 @@ class ActivityModel {
 
     // Captured when the activity is saved
     var summary as Dictionary or Null = null;
-    // Completed laps: [lap number, lap time ms, avg resp rate or null]
+    // Completed laps: [lap number, lap time ms, avg resp rate, avg HR] (the
+    // last two may be null)
     var laps as Array<Array> = [] as Array<Array>;
+    // When the timer was first started (for the All Stats title)
+    var startMoment as Time.Moment or Null = null;
+    // Seconds spent in heart rate zones 1-5 while the timer ran
+    var zoneSecs as Array<Float> = [0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>;
+    private var _zones as Array<Number> or Null = null;
     // Lowest and highest respiration rate while the timer ran
     var minRespRate as Float or Null = null;
     var maxRespRate as Float or Null = null;
@@ -119,6 +127,8 @@ class ActivityModel {
     private var _rateSecs as Float = 0.0;
     private var _lapRateSum as Float = 0.0;
     private var _lapRateSecs as Float = 0.0;
+    private var _lapHrSum as Float = 0.0;
+    private var _lapHrSecs as Float = 0.0;
 
     function initialize() {
         lapAlertUntil = System.getTimer();  // already expired
@@ -202,6 +212,7 @@ class ActivityModel {
         respRate = watchRespRate();
 
         if (state == STATE_RECORDING) {
+            accumulateHeartRate(dt);
             var rate = respRate;
             if (rate != null) {
                 _rateSum += rate * dt;
@@ -222,6 +233,30 @@ class ActivityModel {
             updateFitFields();
         }
         WatchUi.requestUpdate();
+    }
+
+    //! Lap average heart rate and time in zones, while the timer runs.
+    private function accumulateHeartRate(dt as Float) as Void {
+        var hr = heartRate;
+        if (hr == null || hr <= 0) {
+            return;
+        }
+        _lapHrSum += hr * dt;
+        _lapHrSecs += dt;
+        var zones = _zones;
+        if (zones == null || hr < zones[0]) {
+            return;
+        }
+        for (var i = 1; i <= 5; i++) {
+            if (hr <= zones[i] || i == 5) {
+                zoneSecs[i - 1] = zoneSecs[i - 1] + dt;
+                return;
+            }
+        }
+    }
+
+    function lapAverageHeartRate() as Number or Null {
+        return _lapHrSecs >= 1.0 ? (_lapHrSum / _lapHrSecs + 0.5).toNumber() : null;
     }
 
     function hasHeartRate() as Boolean {
@@ -264,6 +299,13 @@ class ActivityModel {
     function start() as Void {
         var session = _session;
         if (session == null) {
+            startMoment = Time.now();
+            try {
+                var zones = UserProfile.getHeartRateZones(UserProfile.getCurrentSport());
+                _zones = (zones != null && zones.size() >= 6) ? zones : null;
+            } catch (e) {
+                _zones = null;
+            }
             activityType = readActivityType();
             var strength = activityType == TYPE_STRENGTH;
             session = ActivityRecording.createSession({
@@ -341,7 +383,7 @@ class ActivityModel {
         var now = timerMs();
         updateFitFields();
         session.addLap();
-        laps.add([lapNumber, now - lapStartMs, lapAverageRespRate()]);
+        laps.add([lapNumber, now - lapStartMs, lapAverageRespRate(), lapAverageHeartRate()]);
 
         lapAlertNumber = lapNumber;
         lapAlertTimeMs = now - lapStartMs;
@@ -352,6 +394,8 @@ class ActivityModel {
         lapStartMs = now;
         _lapRateSum = 0.0;
         _lapRateSecs = 0.0;
+        _lapHrSum = 0.0;
+        _lapHrSecs = 0.0;
         alert(Attention.TONE_LAP);
     }
 
@@ -376,7 +420,7 @@ class ActivityModel {
             calories = info.calories;
             elapsed = info.elapsedTime;
         }
-        laps.add([lapNumber, lapTimeMs(), lapAverageRespRate()]);
+        laps.add([lapNumber, lapTimeMs(), lapAverageRespRate(), lapAverageHeartRate()]);
         summary = {
             :name => activitySessionName(activityType),
             :timeMs => timerMs(),

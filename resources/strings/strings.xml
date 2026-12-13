@@ -51,21 +51,31 @@
     <string id="MenuHeartRate">Heart Rate</string>
     <string id="MenuLaps">Laps</string>
     <string id="MenuDelete">Delete</string>
-    <string id="ConfirmDelete">Delete?</string>
+    <string id="ConfirmDelete">Delete activity?</string>
 
-    <!-- Summary stat lists -->
-    <string id="StatTime">Time</string>
-    <string id="StatElapsed">Elapsed Time</string>
-    <string id="StatAvgResp">Avg Resp</string>
-    <string id="StatMinResp">Min Resp</string>
-    <string id="StatMaxResp">Max Resp</string>
-    <string id="StatAvgHr">Avg HR</string>
-    <string id="StatMaxHr">Max HR</string>
-    <string id="StatCalories">Calories</string>
-    <string id="StatAerobic">Aerobic TE</string>
-    <string id="StatAnaerobic">Anaerobic TE</string>
-    <string id="StatLaps">Laps</string>
-    <string id="StatLap">Lap</string>
+    <!-- Summary detail screens -->
+    <string id="TitleToday">Today</string>
+    <string id="StatTime">Time:</string>
+    <string id="StatCalories">Calories:</string>
+    <string id="StatAvgHr">Avg. HR:</string>
+    <string id="StatMaxHr">Max. HR:</string>
+    <string id="StatAvgResp">Avg. Resp:</string>
+    <string id="StatMinResp">Min. Resp:</string>
+    <string id="StatMaxResp">Max. Resp:</string>
+    <string id="StatAerobic">Aerobic TE:</string>
+    <string id="StatAnaerobic">Anaer. TE:</string>
+    <string id="TitleAerobic">Aerobic</string>
+    <string id="TitleAnaerobic">Anaerobic</string>
+    <string id="TeNoAerobic">No Aerobic</string>
+    <string id="TeNoAnaerobic">No Anaerobic</string>
+    <string id="TeBenefit2">Benefit</string>
+    <string id="TeMinor1">Minor</string>
+    <string id="TeMaintaining1">Maintaining</string>
+    <string id="TeImproving1">Improving</string>
+    <string id="TeHighly1">Highly</string>
+    <string id="TeImproving2">Improving</string>
+    <string id="TeOverreaching1">Overreaching</string>
+    <string id="TeBlank"></string>
 
     <!-- Garmin Connect (FIT developer field) labels -->
     <string id="FitRateChart">Respiration Rate</string>

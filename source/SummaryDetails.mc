@@ -1,0 +1,359 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Time;
+import Toybox.Time.Gregorian;
+import Toybox.WatchUi;
+
+//! Detail screens opened from the summary menu, matching the built-in
+//! Cardio ones: white background, black text. Positions are measured on
+//! the 280 x 280 Descent Mk2 screen and scaled with sx().
+module SummaryStyle {
+    const TEXT = Graphics.COLOR_BLACK;
+    const BG = Graphics.COLOR_WHITE;
+    const GAUGE_GREY = 0xA7A7A7;
+
+    function clear(dc as Graphics.Dc) as Void {
+        dc.setColor(TEXT, BG);
+        dc.clear();
+    }
+
+    function text(dc as Graphics.Dc, x as Number, y as Number, font as Graphics.FontType,
+            value as String, justify as Number) as Void {
+        dc.setColor(TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, font, value, justify | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    //! Scroll arrows: up at rows 12-19, down at rows 260-267, 16 x 8 px.
+    function arrows(dc as Graphics.Dc, up as Boolean, down as Boolean) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var half = $.sx(w, 8);
+        var tall = $.sx(h, 8);
+        dc.setColor(TEXT, Graphics.COLOR_TRANSPARENT);
+        if (up) {
+            var top = $.sx(h, 12);
+            dc.fillPolygon([[cx - half, top + tall], [cx + half, top + tall], [cx, top]]);
+        }
+        if (down) {
+            var top = $.sx(h, 260);
+            dc.fillPolygon([[cx - half, top], [cx + half, top], [cx, top + tall]]);
+        }
+    }
+
+    function formatTe(value as Float or Null) as String {
+        return value == null ? DrawUtil.EMPTY : value.format("%.1f");
+    }
+
+    //! "0:01.44": time with hundredths under an hour.
+    function formatHundredths(ms as Number) as String {
+        if (ms >= 3600000) {
+            return DrawUtil.formatDuration(ms);
+        }
+        var total = ms / 1000;
+        return (total / 60).format("%d") + ":" + (total % 60).format("%02d") + "." + ((ms % 1000) / 10).format("%02d");
+    }
+}
+
+//! Up/Down/Back handling shared by the detail screens.
+class DetailDelegate extends WatchUi.BehaviorDelegate {
+    private var _view as AllStatsView or TrainingEffectView or HeartRateZonesView or LapsView;
+
+    function initialize(view as AllStatsView or TrainingEffectView or HeartRateZonesView or LapsView) {
+        BehaviorDelegate.initialize();
+        _view = view;
+    }
+
+    function onNextPage() as Boolean {
+        _view.move(1);
+        return true;
+    }
+
+    function onPreviousPage() as Boolean {
+        _view.move(-1);
+        return true;
+    }
+
+    function onSelect() as Boolean {
+        return true;
+    }
+
+    function onBack() as Boolean {
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        return true;
+    }
+}
+
+//! All Stats. Built-in: title "Today 2201" (start time) with capitals
+//! centered on row 58 and a 2 px rule on rows 77-78; rows 35 px apart,
+//! labels right-aligned ending at x 138, values left-aligned from x 152.
+//! First page: title + 4 rows from row 101.5; later pages: 5 rows from
+//! row 66, starting with the last row of the previous page.
+class AllStatsView extends WatchUi.View {
+    private var _title as String;
+    private var _rows as Array<Array<String>>;
+    private var _page as Number = 0;
+
+    function initialize(rows as Array<Array<String>>) {
+        View.initialize();
+        _rows = rows;
+        _title = WatchUi.loadResource(Rez.Strings.TitleToday) as String;
+        var start = getModel().startMoment;
+        if (start != null) {
+            var t = Gregorian.info(start, Time.FORMAT_SHORT);
+            _title += " " + (t.hour as Number).format("%02d") + (t.min as Number).format("%02d");
+        }
+    }
+
+    private function pageStart(page as Number) as Number {
+        return page == 0 ? 0 : 3 + (page - 1) * 4;
+    }
+
+    private function lastPage() as Number {
+        var page = 0;
+        while (pageStart(page) + (page == 0 ? 4 : 5) < _rows.size()) {
+            page += 1;
+        }
+        return page;
+    }
+
+    function move(step as Number) as Void {
+        _page += step;
+        if (_page < 0) {
+            _page = 0;
+        } else if (_page > lastPage()) {
+            _page = lastPage();
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        SummaryStyle.clear(dc);
+
+        var first = pageStart(_page);
+        var count = _page == 0 ? 4 : 5;
+        var y0 = _page == 0 ? 101.5 : 66.0;
+        if (_page == 0) {
+            SummaryStyle.text(dc, w / 2, sx(h, 58), Graphics.FONT_MEDIUM, _title, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.fillRectangle(0, sx(h, 77), w, sx(h, 2));
+        }
+        for (var i = 0; i < count && first + i < _rows.size(); i++) {
+            var row = _rows[first + i];
+            var y = sx(h, y0 + 35 * i);
+            SummaryStyle.text(dc, sx(w, 138), y, Graphics.FONT_SMALL, row[0], Graphics.TEXT_JUSTIFY_RIGHT);
+            SummaryStyle.text(dc, sx(w, 152), y, Graphics.FONT_SMALL, row[1], Graphics.TEXT_JUSTIFY_LEFT);
+        }
+        SummaryStyle.arrows(dc, _page > 0, _page < lastPage());
+    }
+}
+
+//! Training Effect: three pages.
+//!   1. "TRAINING EFFECT" (row 57), aerobic / anaerobic values centered on
+//!      row 134 in columns at x 81.5 and 198.5, labels on row 177
+//!   2. "Aerobic" (row 58), value centered on row 110, two-line benefit
+//!      text on rows 184 and 218, grey arc (r 137.5, 7 px, 172-209 deg)
+//!   3. the same for Anaerobic
+//! The down arrow is always shown. (The built-in page 1 also shows
+//! "Load", which apps can't read.)
+class TrainingEffectView extends WatchUi.View {
+    private var _page as Number = 0;
+
+    function initialize() {
+        View.initialize();
+    }
+
+    function move(step as Number) as Void {
+        _page = ((_page + step) % 3 + 3) % 3;
+        WatchUi.requestUpdate();
+    }
+
+    private function str(id as ResourceId) as String {
+        return WatchUi.loadResource(id) as String;
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var cx = w / 2;
+        var center = Graphics.TEXT_JUSTIFY_CENTER;
+        SummaryStyle.clear(dc);
+        var s = getModel().summary as Dictionary;
+        var aerobic = s[:aerobicTe] as Float or Null;
+        var anaerobic = s[:anaerobicTe] as Float or Null;
+
+        if (_page == 0) {
+            SummaryStyle.text(dc, cx, sx(h, 57), Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), center);
+            bigValue(dc, sx(w, 81.5), sx(h, 110), sx(h, 158), sx(w, 100), SummaryStyle.formatTe(aerobic));
+            bigValue(dc, sx(w, 198.5), sx(h, 110), sx(h, 158), sx(w, 100), SummaryStyle.formatTe(anaerobic));
+            SummaryStyle.text(dc, sx(w, 81.5), sx(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), center);
+            SummaryStyle.text(dc, sx(w, 198.5), sx(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAnaerobic), center);
+        } else {
+            var isAerobic = _page == 1;
+            var value = isAerobic ? aerobic : anaerobic;
+            SummaryStyle.text(dc, cx, sx(h, 58), Graphics.FONT_MEDIUM,
+                str(isAerobic ? Rez.Strings.TitleAerobic : Rez.Strings.TitleAnaerobic), center);
+            bigValue(dc, cx, sx(h, 86), sx(h, 134), sx(w, 160), SummaryStyle.formatTe(value));
+            var lines = benefit(value, isAerobic);
+            SummaryStyle.text(dc, cx, sx(h, 184), Graphics.FONT_MEDIUM, lines[0], center);
+            SummaryStyle.text(dc, cx, sx(h, 218), Graphics.FONT_MEDIUM, lines[1], center);
+            if (DrawUtil.isRound()) {
+                dc.setColor(SummaryStyle.GAUGE_GREY, Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(sx(w, 7));
+                dc.drawArc(w / 2, h / 2, sx(w, 137.5) - sx(w, 3.5), Graphics.ARC_COUNTER_CLOCKWISE, 172, 209);
+                dc.setPenWidth(1);
+            }
+        }
+        SummaryStyle.arrows(dc, false, true);
+    }
+
+    private function bigValue(dc as Graphics.Dc, x as Number, top as Number, bottom as Number,
+            maxW as Number, text as String) as Void {
+        var font = DrawUtil.fitFont(dc, text, maxW, bottom - top);
+        SummaryStyle.text(dc, x, (top + bottom) / 2, font, text, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    //! Garmin's training effect bands, as two lines of text.
+    private function benefit(value as Float or Null, aerobic as Boolean) as Array<String> {
+        var v = value == null ? 0.0 : value;
+        var ids;
+        if (v < 1.0) {
+            ids = [aerobic ? Rez.Strings.TeNoAerobic : Rez.Strings.TeNoAnaerobic, Rez.Strings.TeBenefit2];
+        } else if (v < 2.0) {
+            ids = [Rez.Strings.TeMinor1, Rez.Strings.TeBenefit2];
+        } else if (v < 3.0) {
+            ids = [Rez.Strings.TeMaintaining1, Rez.Strings.TeBlank];
+        } else if (v < 4.0) {
+            ids = [Rez.Strings.TeImproving1, Rez.Strings.TeBlank];
+        } else if (v < 5.0) {
+            ids = [Rez.Strings.TeHighly1, Rez.Strings.TeImproving2];
+        } else {
+            ids = [Rez.Strings.TeOverreaching1, Rez.Strings.TeBlank];
+        }
+        return [str(ids[0] as ResourceId), str(ids[1] as ResourceId)] as Array<String>;
+    }
+}
+
+//! Heart rate: red heart + average ("68 bpm") centered on row 46; time in
+//! zones 5 (top) to 1 right-aligned ending at x 84 on rows 92-224, 33 px
+//! apart; a 1 px vertical line at x 87 from row 76 to 244; a bar per zone
+//! to the right of the line, in the zone colour, scaled to the longest.
+class HeartRateZonesView extends WatchUi.View {
+    function initialize() {
+        View.initialize();
+    }
+
+    function move(step as Number) as Void {
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        SummaryStyle.clear(dc);
+        var m = getModel();
+        var s = m.summary as Dictionary;
+
+        // Header: heart icon and average heart rate
+        var text = DrawUtil.formatNumber(s[:avgHr] as Number or Null) + " "
+            + (WatchUi.loadResource(Rez.Strings.UnitBpm) as String);
+        var font = Graphics.FONT_SMALL;
+        var heart = sx(h, 22);
+        var textW = dc.getTextWidthInPixels(text, font);
+        var left = w / 2 - (heart + sx(w, 9) + textW) / 2;
+        var y = sx(h, 45);
+        DrawUtil.drawHeart(dc, left + heart / 2, y - heart / 16, heart, Graphics.COLOR_RED);
+        SummaryStyle.text(dc, left + heart + sx(w, 9), y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+
+        // Zone rows
+        var colors = [Graphics.COLOR_RED, Graphics.COLOR_ORANGE, Graphics.COLOR_GREEN,
+            Graphics.COLOR_BLUE, Graphics.COLOR_LT_GRAY];
+        var longest = 1.0;
+        for (var z = 0; z < 5; z++) {
+            if (m.zoneSecs[z] > longest) {
+                longest = m.zoneSecs[z];
+            }
+        }
+        var lineX = sx(w, 87);
+        var barMax = sx(w, 230) - lineX;
+        for (var i = 0; i < 5; i++) {
+            var zone = 4 - i;  // zone 5 at the top
+            var rowY = sx(h, 92 + 33 * i);
+            var secs = m.zoneSecs[zone];
+            SummaryStyle.text(dc, sx(w, 84), rowY, Graphics.FONT_SMALL,
+                DrawUtil.formatDuration((secs * 1000).toNumber()), Graphics.TEXT_JUSTIFY_RIGHT);
+            var len = (barMax * secs / longest).toNumber();
+            if (len > 0) {
+                dc.setColor(colors[i] as Graphics.ColorType, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(lineX + 2, rowY - sx(h, 7), len, sx(h, 14));
+            }
+        }
+        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(lineX, sx(h, 76), 1, sx(h, 168));
+    }
+}
+
+//! Laps. Built-in: stopwatch icon at x 121.5 and red heart at x 205.5,
+//! centered on row 38.5; one row per lap, the first inside a pill outline
+//! from x 20 to 261 and rows 58-85: lap number at x 65.5, time (tenths)
+//! at x 131.5 and average heart rate at x 215.5, text centered on row 72.
+//! Further laps follow 35 px apart; UP/DOWN scroll.
+class LapsView extends WatchUi.View {
+    const VISIBLE = 5;
+
+    private var _offset as Number = 0;
+
+    function initialize() {
+        View.initialize();
+    }
+
+    function move(step as Number) as Void {
+        var n = getModel().laps.size();
+        _offset += step;
+        if (_offset > n - 1) {
+            _offset = n - 1;
+        }
+        if (_offset < 0) {
+            _offset = 0;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var center = Graphics.TEXT_JUSTIFY_CENTER;
+        SummaryStyle.clear(dc);
+
+        drawStopwatch(dc, sx(w, 121.5), sx(h, 38.5), sx(h, 18));
+        var heart = sx(h, 17);
+        DrawUtil.drawHeart(dc, sx(w, 205.5), sx(h, 38) - heart / 16, heart, Graphics.COLOR_RED);
+
+        // Selected (top) lap in a pill outline
+        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(sx(w, 21), sx(h, 58), sx(w, 240), sx(h, 27), sx(h, 13));
+        dc.setPenWidth(1);
+
+        var laps = getModel().laps;
+        for (var i = 0; i < VISIBLE && _offset + i < laps.size(); i++) {
+            var lap = laps[_offset + i];
+            var y = sx(h, 72 + 35 * i);
+            SummaryStyle.text(dc, sx(w, 65.5), y, Graphics.FONT_SMALL, (lap[0] as Number).format("%d"), center);
+            SummaryStyle.text(dc, sx(w, 131.5), y, Graphics.FONT_SMALL,
+                DrawUtil.formatDurationTenths(lap[1] as Number), center);
+            SummaryStyle.text(dc, sx(w, 215.5), y, Graphics.FONT_SMALL,
+                DrawUtil.formatNumber(lap[3] as Number or Null), center);
+        }
+    }
+
+    private function drawStopwatch(dc as Graphics.Dc, cx as Number, cy as Number, size as Number) as Void {
+        var r = size * 7 / 16;
+        dc.setColor(SummaryStyle.TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawCircle(cx, cy + size / 16, r);
+        dc.drawLine(cx, cy + size / 16, cx + r / 2, cy - r / 3);
+        dc.setPenWidth(1);
+        dc.fillRectangle(cx - size / 8, cy - size / 2, size / 4, size / 10);
+    }
+}

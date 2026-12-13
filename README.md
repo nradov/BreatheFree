@@ -14,7 +14,7 @@ Built for the **Garmin Descent Mk2**, and it runs on about 115 other Garmin watc
 - **Start/stop feedback** like the built-in profiles: when the timer starts or resumes, a green ring around the display for 2 seconds and a large green right arrow for a second; when it stops, a red square (80 px with a black border on a 280 px screen) with the red ring, then the stop menu.
 - **Stop menu** like the built-in profiles: a red ring around the display, a black header rotating through Time, Heart Rate, Avg Resp and Total Calories, and a white Resume / Save / Discard list (focused item large, next item smaller, a full-width line under every item including the last, and a down arrow). Discard asks "Discard?" with No / Yes in the same style. BACK from the stop menu returns to the data screen with the red ring around it (the TIMER label stays); after 10 seconds without input the stop menu comes back, as on the built-in profiles.
 - **Start screen** like the built-in profiles: the data screen is already showing, under a black banner across the top that alternates between battery level + heart-rate sensor status (the heart flashes until heart rate is found) and an "▲ Options" hint.
-- **Summary** after Save, like the built-in profiles: three pages switched with UP/DOWN (time, avg heart rate and calories; training effect; respiration: avg, min and max). START slides in a menu from the right: Done, All Stats, Training Effect, Heart Rate, Laps, Delete. The activity file is written on Done (or BACK, or leaving the app); Delete asks "Delete?" and discards it.
+- **Summary** after Save, like the built-in profiles: three pages switched with UP/DOWN (time, avg heart rate and calories; training effect; respiration: avg, min and max). START slides in a menu from the right: Done, All Stats (scrolling list of totals), Training Effect (overview plus aerobic and anaerobic pages with the benefit), Heart Rate (time in zones), Laps (time and average heart rate per lap), Delete. These detail screens use the built-in white style. The activity file is written on Done (or BACK, or leaving the app); Delete asks "Delete activity?" and discards it.
 - **Settings:** press UP (Options) or hold MENU on the start screen, or use the Connect IQ phone app.
   - *Activity Type:* **Breathwork** (default) or **Strength Training**. Use Strength Training for IMT devices such as POWERbreathe.
 - **Garmin Connect data:** a respiration-rate chart, avg respiration rate in the summary, and avg respiration rate per lap in the Laps table. These are FIT developer fields.
@@ -79,7 +79,8 @@ source/
   DataDelegate.mc            buttons and stop-menu actions
   StopMenu.mc                stop menu and Discard? prompt (drawn by the app)
   SettingsMenu.mc            on-watch settings
-  SummaryView.mc             post-save summary
+  SummaryView.mc             post-save summary pages and summary menu
+  SummaryDetails.mc          All Stats, Training Effect, Heart Rate and Laps screens
   DrawUtil.mc                layout and formatting helpers
 ```
 

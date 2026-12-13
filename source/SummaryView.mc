@@ -299,21 +299,20 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
 
     function onSelect() as Boolean {
         var id = _menu.focusedId();
-        var s = getModel().summary as Dictionary;
         if (id == :done) {
             finishSummary();
-        } else if (id == :trainingEffect) {
-            _summary.page = 1;
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
         } else if (id == :allStats) {
-            showList(Rez.Strings.MenuAllStats, allStatsRows(s));
+            var view = new AllStatsView(allStatsRows(getModel().summary as Dictionary));
+            WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
+        } else if (id == :trainingEffect) {
+            var view = new TrainingEffectView();
+            WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
         } else if (id == :heartRate) {
-            showList(Rez.Strings.MenuHeartRate, [
-                [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null)],
-                [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null)]
-            ] as Array<Array<String>>);
+            var view = new HeartRateZonesView();
+            WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
         } else if (id == :laps) {
-            showList(Rez.Strings.MenuLaps, lapRows());
+            var view = new LapsView();
+            WatchUi.pushView(view, new DetailDelegate(view), WatchUi.SLIDE_LEFT);
         } else if (id == :delete) {
             StopMenu.confirmDelete();
         }
@@ -329,124 +328,22 @@ class SummaryMenuDelegate extends WatchUi.BehaviorDelegate {
         return WatchUi.loadResource(id) as String;
     }
 
-    private function showList(title as ResourceId, rows as Array<Array<String>>) as Void {
-        var view = new StatsListView(str(title), rows);
-        WatchUi.pushView(view, new StatsListDelegate(view), WatchUi.SLIDE_LEFT);
-    }
-
-    private function te(value as Float or Null) as String {
-        return value == null ? DrawUtil.EMPTY : value.format("%.1f");
-    }
-
+    //! All Stats rows, "Label:" / value, like the built-in list. (Avg
+    //! Speed and Load from the built-in list don't apply or aren't
+    //! available to apps; respiration is added.)
     private function allStatsRows(s as Dictionary) as Array<Array<String>> {
-        var elapsed = s[:elapsedMs] as Number or Null;
+        var bpm = " " + str(Rez.Strings.UnitBpm);
+        var brpm = " " + str(Rez.Strings.UnitBrpm);
         return [
-            [str(Rez.Strings.StatTime), DrawUtil.formatDuration(s[:timeMs] as Number)],
-            [str(Rez.Strings.StatElapsed), elapsed == null ? DrawUtil.EMPTY : DrawUtil.formatDuration(elapsed)],
-            [str(Rez.Strings.StatAvgResp), DrawUtil.formatRate(s[:avgRate] as Float or Null)],
-            [str(Rez.Strings.StatMinResp), DrawUtil.formatRate(s[:minRate] as Float or Null)],
-            [str(Rez.Strings.StatMaxResp), DrawUtil.formatRate(s[:maxRate] as Float or Null)],
-            [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null)],
-            [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null)],
-            [str(Rez.Strings.StatCalories), DrawUtil.formatNumber(s[:calories] as Number or Null)],
-            [str(Rez.Strings.StatAerobic), te(s[:aerobicTe] as Float or Null)],
-            [str(Rez.Strings.StatAnaerobic), te(s[:anaerobicTe] as Float or Null)],
-            [str(Rez.Strings.StatLaps), (s[:laps] as Number).format("%d")]
+            [str(Rez.Strings.StatTime), SummaryStyle.formatHundredths(s[:timeMs] as Number)],
+            [str(Rez.Strings.StatCalories), DrawUtil.formatNumber(s[:calories] as Number or Null) + " " + str(Rez.Strings.UnitCalories)],
+            [str(Rez.Strings.StatAvgHr), DrawUtil.formatNumber(s[:avgHr] as Number or Null) + bpm],
+            [str(Rez.Strings.StatMaxHr), DrawUtil.formatNumber(s[:maxHr] as Number or Null) + bpm],
+            [str(Rez.Strings.StatAvgResp), DrawUtil.formatRate(s[:avgRate] as Float or Null) + brpm],
+            [str(Rez.Strings.StatMinResp), DrawUtil.formatRate(s[:minRate] as Float or Null) + brpm],
+            [str(Rez.Strings.StatMaxResp), DrawUtil.formatRate(s[:maxRate] as Float or Null) + brpm],
+            [str(Rez.Strings.StatAerobic), SummaryStyle.formatTe(s[:aerobicTe] as Float or Null)],
+            [str(Rez.Strings.StatAnaerobic), SummaryStyle.formatTe(s[:anaerobicTe] as Float or Null)]
         ] as Array<Array<String>>;
-    }
-
-    //! One row per lap: "Lap 2" over "1:23  6.5 brpm".
-    private function lapRows() as Array<Array<String>> {
-        var rows = [] as Array<Array<String>>;
-        var laps = getModel().laps;
-        var lapLabel = str(Rez.Strings.StatLap);
-        var unit = str(Rez.Strings.UnitBrpm);
-        for (var i = 0; i < laps.size(); i++) {
-            var lap = laps[i];
-            rows.add([
-                lapLabel + " " + (lap[0] as Number).format("%d"),
-                DrawUtil.formatDuration(lap[1] as Number) + "  " + DrawUtil.formatRate(lap[2] as Float or Null) + " " + unit
-            ] as Array<String>);
-        }
-        return rows;
-    }
-}
-
-//! Simple scrolling list of label / value pairs (All Stats, Heart Rate,
-//! Laps): title at the top, three pairs per screen, UP/DOWN to scroll,
-//! BACK to return to the menu.
-class StatsListView extends WatchUi.View {
-    const VISIBLE = 3;
-
-    private var _title as String;
-    private var _rows as Array<Array<String>>;
-    private var _offset as Number = 0;
-
-    function initialize(title as String, rows as Array<Array<String>>) {
-        View.initialize();
-        _title = title;
-        _rows = rows;
-    }
-
-    function scroll(step as Number) as Void {
-        var maxOffset = _rows.size() - VISIBLE;
-        if (maxOffset < 0) {
-            maxOffset = 0;
-        }
-        _offset += step;
-        if (_offset < 0) {
-            _offset = 0;
-        } else if (_offset > maxOffset) {
-            _offset = maxOffset;
-        }
-        WatchUi.requestUpdate();
-    }
-
-    function onUpdate(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth();
-        var h = dc.getHeight();
-        var cx = w / 2;
-        var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
-
-        dc.drawText(cx, sx(h, 50), Graphics.FONT_SMALL, _title, justify);
-
-        for (var i = 0; i < VISIBLE && _offset + i < _rows.size(); i++) {
-            var row = _rows[_offset + i];
-            var y = sx(h, 100 + 60 * i);
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y - sx(h, 14), Graphics.FONT_XTINY, row[0], justify);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y + sx(h, 10), Graphics.FONT_MEDIUM, row[1], justify);
-        }
-    }
-}
-
-class StatsListDelegate extends WatchUi.BehaviorDelegate {
-    private var _view as StatsListView;
-
-    function initialize(view as StatsListView) {
-        BehaviorDelegate.initialize();
-        _view = view;
-    }
-
-    function onNextPage() as Boolean {
-        _view.scroll(1);
-        return true;
-    }
-
-    function onPreviousPage() as Boolean {
-        _view.scroll(-1);
-        return true;
-    }
-
-    function onSelect() as Boolean {
-        return true;
-    }
-
-    function onBack() as Boolean {
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        return true;
     }
 }
