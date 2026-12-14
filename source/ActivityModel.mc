@@ -230,9 +230,36 @@ class ActivityModel {
     private var _historyReadAt as Number or Null = null;
     const STRESS_HISTORY_MS = 60000;
 
+    //! Newest valid stress history sample from the last hour, or null.
+    //! The newest samples are often empty (the watch can't measure stress
+    //! while you move, and fills in a sample only every few minutes), so
+    //! this looks back past empty ones instead of taking only the newest.
+    private function newestStress() as Number or Null {
+        var it = SensorHistory.getStressHistory({
+            :period => new Time.Duration(3600),
+            :order => SensorHistory.ORDER_NEWEST_FIRST
+        });
+        if (it == null) {
+            return null;
+        }
+        for (var i = 0; i < 60; i++) {
+            var sample = it.next();
+            if (sample == null) {
+                return null;
+            }
+            if (sample.data != null) {
+                var value = (sample.data as Number or Float).toNumber();
+                if (value >= 0 && value <= 100) {
+                    return value;
+                }
+            }
+        }
+        return null;
+    }
+
     //! Current stress score, 0-100: ActivityMonitor.Info.stressScore where
-    //! available, otherwise the newest stress history sample (read once a
-    //! minute). Null when the watch has no value.
+    //! available, otherwise the newest valid stress history sample from the
+    //! last hour (read once a minute). Null when the watch has no value.
     private function watchStressScore() as Number or Null {
         if (ActivityMonitor.Info has :stressScore) {
             var score = ActivityMonitor.getInfo().stressScore;
@@ -245,17 +272,7 @@ class ActivityModel {
             var last = _historyReadAt;
             if (last == null || now - last >= STRESS_HISTORY_MS || now < last) {
                 _historyReadAt = now;
-                _historyStress = null;
-                var it = SensorHistory.getStressHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
-                if (it != null) {
-                    var sample = it.next();
-                    if (sample != null && sample.data != null) {
-                        var value = (sample.data as Number or Float).toNumber();
-                        if (value >= 0 && value <= 100) {
-                            _historyStress = value;
-                        }
-                    }
-                }
+                _historyStress = newestStress();
             }
             return _historyStress;
         }
