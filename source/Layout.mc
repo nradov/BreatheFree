@@ -71,7 +71,7 @@ module Layout {
         if (s != null && top < s[1] + s[3] + SUB_PAD && bottom > s[1]) {
             // Beside the subscreen; also keep inside the screen outline at
             // the row closest to the edge (the semi-octagon's corners are cut)
-            var h = System.getDeviceSettings().screenHeight;
+            var h = Theme.screenHeight;
             var r = w / 2.0;
             var d = (top - h / 2.0).abs();
             var d2 = (bottom - h / 2.0).abs();

@@ -33,6 +33,15 @@ class DataView extends WatchUi.View {
         };
     }
 
+    // Live screen: the model's tick redraws it when something changes
+    function onShow() as Void {
+        getModel().liveView = true;
+    }
+
+    function onHide() as Void {
+        getModel().liveView = false;
+    }
+
     private function str(id as ResourceId) as String {
         return WatchUi.loadResource(id) as String;
     }

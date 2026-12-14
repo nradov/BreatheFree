@@ -22,7 +22,8 @@ for f in sorted(glob.glob("source/*.mc")):
             if code.strip() and len(code) - len(code.lstrip()) < len(indent):
                 break  # end of the block
             if re.search(r"\b%s\b" % name, code):
-                if re.match(r"%s%s\s*=[^=]" % (indent, name), code):
+                assign = re.match(r"%s%s\s*=([^=].*)" % (indent, name), code)
+                if assign and not re.search(r"\b%s\b" % name, assign.group(1)):
                     found.append((f, i + 1, f"initial value of '{name}' is overwritten on line {j + 1} before it is read"))
                 break
     for cls in re.finditer(r"\nclass (\w+)[^{]*\{(.*?)\n\}", text, re.S):

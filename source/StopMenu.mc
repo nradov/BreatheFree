@@ -40,6 +40,15 @@ class MenuScreen extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // Live screen (the stop menu header shows the running values)
+    function onShow() as Void {
+        getModel().liveView = true;
+    }
+
+    function onHide() as Void {
+        getModel().liveView = false;
+    }
+
     function focusedId() as Symbol {
         return _ids[_focus];
     }
@@ -47,7 +56,7 @@ class MenuScreen extends WatchUi.View {
     //! For touch screens: 0 if y is on the selected item, 1 if on the item
     //! below it, -1 otherwise (header or empty space).
     function itemAt(y as Number) as Number {
-        var h = System.getDeviceSettings().screenHeight;
+        var h = Theme.screenHeight;
         if (y >= Layout.scale(h, 140) && y < Layout.scale(h, 199)) {
             return 0;
         }

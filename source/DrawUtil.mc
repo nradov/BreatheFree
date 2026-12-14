@@ -38,7 +38,7 @@ module DrawUtil {
     }
 
     function isRound() as Boolean {
-        return System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_RECTANGLE;
+        return Theme.notRectangle;
     }
 
     //! Usable screen width at row y (the chord of the circle on round and
@@ -86,7 +86,20 @@ module DrawUtil {
 
     //! Estimated height in pixels of a digit drawn in font, from the
     //! font metrics the watch reports.
+    // Digit heights per font, worked out once (they don't change)
+    var _digitCache as Dictionary<Graphics.FontDefinition, Number> = {} as Dictionary<Graphics.FontDefinition, Number>;
+
     function digitHeight(dc as Graphics.Dc, font as Graphics.FontDefinition) as Number {
+        var cached = _digitCache[font];
+        if (cached != null) {
+            return cached;
+        }
+        var digits = measureDigitHeight(dc, font);
+        _digitCache[font] = digits;
+        return digits;
+    }
+
+    function measureDigitHeight(dc as Graphics.Dc, font as Graphics.FontDefinition) as Number {
         var height = dc.getFontHeight(font);
         if (isNumberFont(font)) {
             var ascent = Graphics.getFontAscent(font);
@@ -271,7 +284,7 @@ module DrawUtil {
         }
         dc.setColor(Theme.ink(color, Theme.dataText()), Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(pen);
-        if (System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND) {
+        if (Theme.round) {
             dc.drawCircle(w / 2, h / 2, w / 2 - pen / 2);
         } else {
             dc.drawRectangle(pen / 2, pen / 2, w - pen, h - pen);

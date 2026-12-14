@@ -187,28 +187,23 @@ class ActivityModel {
     // ------------------------------------------------------------------
 
     function startSensors() as Void {
+        // Heart rate is read once a second in onTick (no separate sensor
+        // event callback waking the app as well)
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
-        Sensor.enableSensorEvents(method(:onSensorInfo));
         _lastTickMs = System.getTimer();
         var timer = new Timer.Timer();
         timer.start(method(:onTick), 1000, true);
         _timer = timer;
     }
 
-    function onSensorInfo(info as Sensor.Info) as Void {
-        if (frozen) {
-            return;
-        }
-        heartRate = info.heartRate;
-    }
 
     //! The watch's own respiration estimate from
     //! Toybox.ActivityMonitor.Info.respirationRate (API 3.3.0+), if present.
     //! Reported to read 4-5 brpm during Breathing-type activities:
     //! https://forums.garmin.com/developer/connect-iq/i/bug-reports/respiration-rate-returning-too-low-values-for-breathing-activity-when-using-connect-iq-api
-    private function watchRespRate() as Float or Null {
-        if (ActivityMonitor.Info has :respirationRate) {
-            var rate = ActivityMonitor.getInfo().respirationRate;
+    private function watchRespRate(info as ActivityMonitor.Info) as Float or Null {
+        if (info has :respirationRate) {
+            var rate = info.respirationRate;
             if (rate != null && rate > 0) {
                 return rate.toFloat();
             }
@@ -253,9 +248,9 @@ class ActivityModel {
     //! available, otherwise the newest valid stress history sample (read
     //! once a minute). Always the most recent valid value: an empty reading
     //! keeps the previous one. Null until the watch has had any value.
-    private function watchStressScore() as Number or Null {
-        if (ActivityMonitor.Info has :stressScore) {
-            var score = ActivityMonitor.getInfo().stressScore;
+    private function watchStressScore(info as ActivityMonitor.Info) as Number or Null {
+        if (info has :stressScore) {
+            var score = info.stressScore;
             if (score != null && score >= 0 && score <= 100) {
                 return score;
             }
@@ -295,8 +290,10 @@ class ActivityModel {
         if (state == STATE_PAUSED && !stopMenuOpen && now - pausedIdleSince >= STOP_MENU_IDLE_MS) {
             StopMenu.show();
         }
+        // One ActivityMonitor read per tick for respiration and stress
+        var monitor = ActivityMonitor.getInfo();
         // Most recent valid stress value: an empty reading keeps the last one
-        var stress = watchStressScore();
+        var stress = watchStressScore(monitor);
         if (stress != null) {
             stressScore = stress;
         }
@@ -308,8 +305,12 @@ class ActivityModel {
 
         // Respiration rate comes from the watch's own estimate
         // (ActivityMonitor.Info.respirationRate).
-        respRate = watchRespRate();
+        respRate = watchRespRate(monitor);
 
+        if (state != STATE_RECORDING) {
+            var sensor = Sensor.getInfo();
+            heartRate = sensor.heartRate;
+        }
         if (state == STATE_RECORDING) {
             accumulateHeartRate(dt);
             var rate = respRate;
@@ -331,7 +332,46 @@ class ActivityModel {
             }
             updateFitFields();
         }
-        WatchUi.requestUpdate();
+        requestUpdateIfChanged();
+    }
+
+    // Redrawing costs power, so the tick only redraws when a live screen
+    // (the data screen or the stop menu, see liveView) would look
+    // different: a new value, the timer's next second, a banner line or
+    // header changing, or a flash / lap banner / ring starting or ending.
+    // Button presses redraw on their own.
+    var liveView as Boolean = false;
+    private var _lastSignature as Number = -1;
+
+    private function requestUpdateIfChanged() as Void {
+        if (!liveView) {
+            _lastSignature = -1;
+            return;
+        }
+        var sig = signature();
+        if (sig != _lastSignature) {
+            _lastSignature = sig;
+            WatchUi.requestUpdate();
+        }
+    }
+
+    private function signature() as Number {
+        var sig = state;
+        sig = sig * 31 + timerMs() / 1000;
+        sig = sig * 31 + (respRate == null ? -1 : (respRate as Float).toNumber());
+        sig = sig * 31 + (stressScore == null ? -1 : stressScore as Number);
+        sig = sig * 31 + (heartRate == null ? -1 : heartRate as Number);
+        sig = sig * 31 + DrawUtil.phase(3000, 4);  // banner lines, stop menu header
+        sig = sig * 4 + (DrawUtil.before(lapAlertUntil) ? 1 : 0) + (DrawUtil.before(flashUntil) ? 2 : 0);
+        sig = sig * 2 + (DrawUtil.before(startRingUntil) ? 1 : 0);
+        if (state == STATE_READY) {
+            // Heart icon flashing while searching; battery level
+            if (!hasHeartRate()) {
+                sig = sig * 2 + DrawUtil.phase(1000, 2);
+            }
+            sig = sig * 101 + System.getSystemStats().battery.toNumber();
+        }
+        return sig;
     }
 
     //! The user's heart rate zones: [zone 1 min, zone 1-5 max]. Falls back

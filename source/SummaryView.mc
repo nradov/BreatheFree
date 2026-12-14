@@ -288,7 +288,7 @@ class SummaryMenuView extends WatchUi.View {
 
     //! For touch screens: the item index at screen row y, or -1.
     function itemAt(y as Number) as Number {
-        var h = System.getDeviceSettings().screenHeight;
+        var h = Theme.screenHeight;
         var step = Layout.scale(h, 47.5);
         var offset = y - Layout.scale(h, 139);
         var k = (offset + (offset >= 0 ? step / 2 : -step / 2)) / step;

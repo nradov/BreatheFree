@@ -20,6 +20,12 @@ module Theme {
     var amoled as Boolean = false;
     var dataDark as Boolean = false;
     var mono as Boolean = false;
+    // Device facts read once (System.getDeviceSettings() builds a new
+    // object on every call, and drawing asks for these many times a frame)
+    var round as Boolean = true;          // round screen
+    var notRectangle as Boolean = true;   // round or semi-octagonal
+    var screenHeight as Number = 0;
+    var upButton as Boolean = true;
 
     //! Re-read the device and the setting (at start-up and whenever the
     //! setting changes).
@@ -32,6 +38,10 @@ module Theme {
         amoled = (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
         mono = (System has :SCREEN_SHAPE_SEMI_OCTAGON)
             && settings.screenShape == System.SCREEN_SHAPE_SEMI_OCTAGON;
+        round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
+        notRectangle = settings.screenShape != System.SCREEN_SHAPE_RECTANGLE;
+        screenHeight = settings.screenHeight;
+        upButton = !(settings has :inputButtons) || (settings.inputButtons & System.BUTTON_INPUT_UP) != 0;
         var choice = readBackground();
         dataDark = choice == BACKGROUND_BLACK || (choice == BACKGROUND_DEFAULT && amoled);
     }
@@ -54,11 +64,7 @@ module Theme {
     //! the simulator); holding MENU still opens options there:
     //! https://forums.garmin.com/developer/connect-iq/i/bug-reports/devicesettings-inputbuttons-incorrect-on-venu2s-device
     function hasUpButton() as Boolean {
-        var settings = System.getDeviceSettings();
-        if (settings has :inputButtons) {
-            return (settings.inputButtons & System.BUTTON_INPUT_UP) != 0;
-        }
-        return true;
+        return upButton;
     }
 
     //! Black-and-white displays. Connect IQ doesn't report the number of
