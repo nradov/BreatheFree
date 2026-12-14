@@ -57,35 +57,27 @@ module DrawUtil {
         return (2 * Math.sqrt(sq)).toNumber();
     }
 
-    // Digits fill only part of a font's box, and how much differs between
-    // watches: newer number fonts are padded above and below the digits
-    // (e.g. 39 px digits in a font about 76 px tall), older ones
-    // aren't (fēnix 5 Plus series). The padding shows up in the font
-    // metrics: digits sit on the baseline with as much padding below them
-    // (the descent) as above, so digit height = ascent - descent; with no
-    // descent there is no padding and the digits are the ascent. Text
-    // fonts have real descenders, so their digit (capital) height is
-    // estimated as 62% of the font height (280 px reference screen: FONT_LARGE digits 25.6 px).
-    //
-    // Sources (forum posts, not Garmin documentation):
-    // - padding around number-font digits on newer watches, none on the
-    //   fēnix 5 / 935 / 945 generation:
+    // Digits fill only part of a font's box (getFontHeight includes
+    // padding), and how much differs between watches. Measured in the
+    // simulator on 19 watches (tools/ci_screens.py, fonts.csv per watch):
+    // - number fonts with a descent: digit height = 0.885 * ascent
+    //   - 0.504 * descent (within ~11%, typically ~5%)
+    // - number fonts without a descent (unpadded, e.g. fēnix 5 Plus
+    //   series): digit height = ascent
+    // - text fonts: digit height = 0.60 * font height (within ~6%)
+    // Related forum posts (not Garmin documentation):
     //   https://forums.garmin.com/developer/connect-iq/f/discussion/211610/font-height
     //   https://forums.garmin.com/developer/connect-iq/f/discussion/207742/heights-of-system-number-fonts-are-way-out
-    // - "descent 0 -> digit height = ascent", and heights derived from
-    //   ascent and descent otherwise:
     //   https://forums.garmin.com/developer/connect-iq/f/discussion/318635/function-returning-approx-true-height-for-build-in-number-fonts
-    // Garmin's device reference names fonts by digit size (e.g. Descent
-    // Mk3 43mm FONT_NUMBER_MEDIUM: height 100, ..._NUMBER_51):
-    //   https://developer.garmin.com/connect-iq/device-reference/descentmk343mm
-    const TEXT_DIGIT_RATIO = 0.62;
+    const TEXT_DIGIT_RATIO = 0.60;
 
-    // A font may exceed the built-in digit height by at most 3%. The system
-    // fonts come in coarse steps (280 px reference screen: about 32, 40, 54 and 62 px
+    // A font may exceed the built-in digit height by at most 6% (about the
+    // error of the digit-height estimate). The system
+    // fonts come in coarse steps (280 px reference screen: about 32, 39, 53 and 61 px
     // digits), so a Cardio size between two steps gets the smaller one:
     // values never look bigger than on the built-in screen, and the larger
     // top / bottom values stay larger than the middle ones.
-    const FIT_TOLERANCE = 1.03;
+    const FIT_TOLERANCE = 1.06;
 
     function isNumberFont(font as Graphics.FontDefinition) as Boolean {
         return font == Graphics.FONT_NUMBER_THAI_HOT || font == Graphics.FONT_NUMBER_HOT
@@ -99,7 +91,7 @@ module DrawUtil {
         if (isNumberFont(font)) {
             var ascent = Graphics.getFontAscent(font);
             var descent = Graphics.getFontDescent(font);
-            var digits = descent <= 0 ? ascent : ascent - descent;
+            var digits = descent <= 0 ? ascent : (0.885 * ascent - 0.504 * descent + 0.5).toNumber();
             // Guard against unexpected metrics
             if (digits > height / 4 && digits <= height) {
                 return digits;
@@ -113,13 +105,35 @@ module DrawUtil {
     //! in the code are measured digit rows from the built-in screens) and
     //! whose text fits maxW.
     function fitFont(dc as Graphics.Dc, text as String, maxW as Number, digitH as Number) as Graphics.FontDefinition {
+        var bigger = null;
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var font = VALUE_FONTS[i] as Graphics.FontDefinition;
-            if (digitHeight(dc, font) <= digitH * FIT_TOLERANCE && dc.getTextWidthInPixels(text, font) <= maxW) {
-                return font;
+            if (dc.getTextWidthInPixels(text, font) > maxW) {
+                continue;
+            }
+            var d = digitHeight(dc, font);
+            if (d <= digitH * FIT_TOLERANCE) {
+                return pick(font, d, bigger, digitH);
+            }
+            if (d <= digitH * STEP_UP_LIMIT) {
+                bigger = font;
             }
         }
         return Graphics.FONT_XTINY;
+    }
+
+    // Where the system fonts leave a big gap (Forerunner 55: 20 px digits,
+    // then 44 px), a font far below the Cardio size gives way to the next
+    // size up if that one is at most 30% too big.
+    const STEP_DOWN_LIMIT = 0.7;
+    const STEP_UP_LIMIT = 1.3;
+
+    function pick(font as Graphics.FontDefinition, digits as Number, bigger as Graphics.FontDefinition or Null,
+            target as Number) as Graphics.FontDefinition {
+        if (bigger != null && digits < target * STEP_DOWN_LIMIT) {
+            return bigger;
+        }
+        return font;
     }
 
     //! The preferred text font, or the next smaller one that fits maxW, so
@@ -177,34 +191,37 @@ module DrawUtil {
         var supCap = Layout.scale(dc.getHeight(), 25);
 
         // Largest main font that fits with its superscript
+        // Superscript sized from the band (the built-in digit size), not
+        // from the font chosen, which may differ when no system font matches.
+        var target = (bandH * 0.45).toNumber();
+        if (target > supCap) {
+            target = supCap;
+        }
+        var supFont = superscriptFont(dc, target);
+        var supTextW = sup.length() > 0 ? dc.getTextWidthInPixels(sup, supFont) : 0;
+
+        // Main font: as fitFont, counting the superscript in the width
         var font = Graphics.FONT_XTINY;
-        var supFont = Graphics.FONT_XTINY;
-        var gap = 0;
+        var bigger = null;
         for (var i = 0; i < VALUE_FONTS.size(); i++) {
             var f = VALUE_FONTS[i] as Graphics.FontDefinition;
             var d = digitHeight(dc, f);
-            if (d > bandH * FIT_TOLERANCE) {
-                continue;
-            }
-            // Sized from the band (the built-in digit size), not from the
-            // font chosen, which may be smaller when no system font matches.
-            var target = (bandH * 0.45).toNumber();
-            if (target > supCap) {
-                target = supCap;
-            }
-            var sf = superscriptFont(dc, target);
-            var g = sup.length() > 0 ? (d * 0.17).toNumber() : 0;
             var total = dc.getTextWidthInPixels(main, f);
             if (sup.length() > 0) {
-                total += g + dc.getTextWidthInPixels(sup, sf);
+                total += (d * 0.17).toNumber() + supTextW;
             }
-            if (total <= maxW) {
-                font = f;
-                supFont = sf;
-                gap = g;
+            if (total > maxW) {
+                continue;
+            }
+            if (d <= bandH * FIT_TOLERANCE) {
+                font = pick(f, d, bigger, bandH);
                 break;
             }
+            if (d <= bandH * STEP_UP_LIMIT) {
+                bigger = f;
+            }
         }
+        var gap = sup.length() > 0 ? (digitHeight(dc, font) * 0.17).toNumber() : 0;
 
         var mainW = dc.getTextWidthInPixels(main, font);
         var supW = sup.length() > 0 ? gap + dc.getTextWidthInPixels(sup, supFont) : 0;

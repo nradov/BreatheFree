@@ -57,6 +57,10 @@ class TourRunner {
         m.stressScore = 14;
         m.fixedTimerMs = 754560;  // 12:34.56
         m.startMoment = Time.now();
+        var sub = Layout.subscreen();
+        if (sub != null) {
+            System.println("BFSUB " + sub[0] + " " + sub[1] + " " + sub[2] + " " + sub[3]);
+        }
         _timer = new Timer.Timer();
         _timer.start(method(:onTick), TICK_MS, true);
     }

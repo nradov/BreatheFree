@@ -1,5 +1,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //! Screen-size independent layout.
@@ -54,7 +56,7 @@ module Layout {
 
     // Clearance around the subscreen (the lens bezel covers a few pixels
     // beyond its bounding box).
-    const SUB_PAD = 4;
+    const SUB_PAD = 6;
 
     //! First row below the subscreen (0 without one).
     function subBottom() as Number {
@@ -67,7 +69,20 @@ module Layout {
     function span(w as Number, top as Number, bottom as Number) as Array<Number> {
         var s = subscreen();
         if (s != null && top < s[1] + s[3] + SUB_PAD && bottom > s[1]) {
-            return [0, s[0] - SUB_PAD] as Array<Number>;
+            // Beside the subscreen; also keep inside the screen outline at
+            // the row closest to the edge (the semi-octagon's corners are cut)
+            var h = System.getDeviceSettings().screenHeight;
+            var r = w / 2.0;
+            var d = (top - h / 2.0).abs();
+            var d2 = (bottom - h / 2.0).abs();
+            if (d2 > d) {
+                d = d2;
+            }
+            var left = 0;
+            if (d < r) {
+                left = (r - Math.sqrt(r * r - d * d)).toNumber();
+            }
+            return [left, s[0] - SUB_PAD] as Array<Number>;
         }
         return [0, w] as Array<Number>;
     }

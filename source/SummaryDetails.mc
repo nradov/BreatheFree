@@ -263,8 +263,10 @@ class TrainingEffectView extends WatchUi.View {
         var pad = Layout.scale(h, 14);
         if (_page == 0) {
             var titleY = Layout.scale(h, 57);
-            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY, Graphics.FONT_TINY,
-                str(Rez.Strings.TitleTrainingEffect), center);
+            var title = str(Rez.Strings.TitleTrainingEffect);
+            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY,
+                DrawUtil.fitTextFont(dc, title, Layout.room(w, titleY - pad, titleY + pad, w), Graphics.FONT_TINY),
+                title, center);
             bigValue(dc, Layout.scale(w, 81.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(aerobic));
             bigValue(dc, Layout.scale(w, 198.5), Layout.scale(h, 110), Layout.scale(h, 158), Layout.scale(w, 100), SummaryStyle.formatTe(anaerobic));
             SummaryStyle.text(dc, Layout.scale(w, 81.5), Layout.scale(h, 177), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), center);
@@ -273,8 +275,10 @@ class TrainingEffectView extends WatchUi.View {
             var isAerobic = _page == 1;
             var value = isAerobic ? aerobic : anaerobic;
             var titleY = Layout.scale(h, 58);
-            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY, Graphics.FONT_MEDIUM,
-                str(isAerobic ? Rez.Strings.TitleAerobic : Rez.Strings.TitleAnaerobic), center);
+            var title = str(isAerobic ? Rez.Strings.TitleAerobic : Rez.Strings.TitleAnaerobic);
+            SummaryStyle.text(dc, Layout.cx(w, titleY - pad, titleY + pad, cx), titleY,
+                DrawUtil.fitTextFont(dc, title, Layout.room(w, titleY - pad, titleY + pad, w), Graphics.FONT_MEDIUM),
+                title, center);
             var top = Layout.scale(h, 86);
             var bottom = Layout.scale(h, 134);
             bigValue(dc, Layout.cx(w, top, bottom, cx), top, bottom, Layout.room(w, top, bottom, Layout.scale(w, 160)),

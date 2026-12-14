@@ -102,8 +102,11 @@ class SummaryView extends WatchUi.View {
         var left = Layout.scale(w, 81);
         var right = Layout.scale(w, 199);
         var titleY = Layout.scale(h, 69);
-        center(dc, Layout.cx(w, titleY - Layout.scale(h, 10), titleY + Layout.scale(h, 10), w / 2), titleY,
-            Graphics.FONT_TINY, str(Rez.Strings.TitleTrainingEffect), Graphics.COLOR_WHITE);
+        var title = str(Rez.Strings.TitleTrainingEffect);
+        var top = titleY - Layout.scale(h, 10);
+        var bottom = titleY + Layout.scale(h, 10);
+        center(dc, Layout.cx(w, top, bottom, w / 2), titleY,
+            DrawUtil.fitTextFont(dc, title, Layout.room(w, top, bottom, w), Graphics.FONT_TINY), title, Graphics.COLOR_WHITE);
         bigValue(dc, left, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:aerobicTe] as Float or Null));
         bigValue(dc, right, Layout.scale(h, 122), Layout.scale(h, 170), Layout.scale(w, 100), formatTe(s[:anaerobicTe] as Float or Null));
         center(dc, left, Layout.scale(h, 189), Graphics.FONT_SMALL, str(Rez.Strings.LabelAerobic), Graphics.COLOR_WHITE);

@@ -13,6 +13,7 @@
     <string id="LabelTime">Time</string>
     <string id="LabelCalories">TOTAL CALORIES</string>
     <string id="LabelRespRate">RESP. RATE</string>
+    <string id="LabelRespShort">RESP.</string>
     <string id="LabelHeartRate">HEART RATE</string>
     <string id="LabelStress">STRESS</string>
     <string id="LabelAvgResp">AVG RESP</string>

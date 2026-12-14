@@ -26,6 +26,7 @@ class DataView extends WatchUi.View {
         _s = {
             :timer => str(Rez.Strings.LabelTimer),
             :resp => str(Rez.Strings.LabelRespRate),
+            :respShort => str(Rez.Strings.LabelRespShort),
             :hr => str(Rez.Strings.LabelHeartRate),
             :stress => str(Rez.Strings.LabelStress),
             :options => str(Rez.Strings.HintOptions)
@@ -272,7 +273,13 @@ class DataView extends WatchUi.View {
         var topBottom = Layout.scale(h, 95);
         var labelTop = Layout.scale(h, 26);
         if (showTop) {
-            DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), label(:resp), Layout.scale(h, 33),
+            // "RESP." where "RESP. RATE" doesn't fit (beside the Instinct
+            // subscreen)
+            var respLabel = label(:resp);
+            if (dc.getTextWidthInPixels(respLabel, Graphics.FONT_XTINY) > Layout.room(w, labelTop, topBottom, w)) {
+                respLabel = label(:respShort);
+            }
+            DrawUtil.drawField(dc, Layout.cx(w, labelTop, topBottom, cx), respLabel, Layout.scale(h, 33),
                 DrawUtil.formatRateWhole(m.respRate), [topTop, topBottom],
                 Layout.room(w, labelTop, topBottom, DrawUtil.widthAt(dc, topTop) - Layout.scale(w, 16)), text, text);
         }
@@ -292,6 +299,10 @@ class DataView extends WatchUi.View {
         var midLabelY = (h * 0.414).toNumber();
         if (midLabelY < y1 + gap + cap / 2) {
             midLabelY = y1 + gap + cap / 2;
+        }
+        // Below the Instinct subscreen, which can reach the middle row
+        if (midLabelY < Layout.subBottom() + cap / 2) {
+            midLabelY = Layout.subBottom() + cap / 2;
         }
         var midBand = [Layout.scale(h, 131), Layout.scale(h, 167)];
         if (midBand[0] < midLabelY + cap / 2 + gap) {
@@ -356,8 +367,9 @@ class DataView extends WatchUi.View {
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         var lapBand = [Layout.scale(h, 92), Layout.scale(h, 160)];
-        DrawUtil.drawTimerValue(dc, m.lapAlertTimeMs, true, cx, lapBand,
-            DrawUtil.widthAt(dc, lapBand[0]) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
+        DrawUtil.drawTimerValue(dc, m.lapAlertTimeMs, true, Layout.cx(w, lapBand[0], lapBand[1], cx), lapBand,
+            Layout.room(w, lapBand[0], lapBand[1], DrawUtil.widthAt(dc, lapBand[0]) - Layout.scale(w, 24)),
+            Graphics.COLOR_WHITE);
         var totalBand = [Layout.scale(h, 185), Layout.scale(h, 239)];
         DrawUtil.drawTimerValue(dc, m.lapAlertTotalMs, true, cx, totalBand,
             DrawUtil.widthAt(dc, (totalBand[0] + totalBand[1]) / 2) - Layout.scale(w, 24), Graphics.COLOR_WHITE);
