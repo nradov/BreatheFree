@@ -50,11 +50,21 @@ fi
         done
         echo
     fi
+    # Firmware versions of supported watches that are older than
+    # minApiLevel are left out of the store package. That is expected and
+    # can't be fixed in the code, so those notes are listed separately.
+    IGNORED="is being ignored by the package tool because it does not support the minimum API Level"
     echo "## Distinct warnings (all watches)"
     echo
     echo '```'
-    cat "$OUT/export.txt" "$OUT"/logs/*.txt 2>/dev/null | grep -E "^WARNING" \
+    cat "$OUT/export.txt" "$OUT"/logs/*.txt 2>/dev/null | grep -E "^WARNING" | grep -v "$IGNORED" \
         | sed -E 's/^WARNING: [^:]+: /WARNING: /' | sort | uniq -c | sort -rn | head -100
+    echo '```'
+    echo
+    echo "## Expected: older firmware left out of the store package (below minApiLevel)"
+    echo
+    echo '```'
+    cat "$OUT/export.txt" 2>/dev/null | grep "$IGNORED" | sed -E "s/^WARNING: //; s/ is being ignored.*//"
     echo '```'
 } >"$OUT/SUMMARY.md"
 

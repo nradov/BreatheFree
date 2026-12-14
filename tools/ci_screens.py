@@ -32,8 +32,14 @@ def log(msg):
 
 
 def capture(path):
-    subprocess.run(["import", "-display", DISPLAY, "-window", "root", str(path)],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Screenshot of the whole virtual display (Pillow's X11 grab; ImageMagick
+    if Pillow was built without XCB support)."""
+    try:
+        from PIL import ImageGrab
+        ImageGrab.grab(xdisplay=DISPLAY).save(path)
+    except (OSError, ImportError):
+        subprocess.run(["import", "-display", DISPLAY, "-window", "root", str(path)],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def start_simulator(sdk_bin, log_path):

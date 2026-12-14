@@ -42,6 +42,8 @@ jobs:
       matrix:
         watch: ${{ fromJSON(needs.watches.outputs.list) }}
     steps:
+      - name: Git defaults
+        run: git config --global init.defaultBranch main
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-ciq
         with:
@@ -53,7 +55,7 @@ jobs:
       - name: Install simulator dependencies
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
+          sudo apt-get install -y -q --no-install-recommends xvfb libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
       - name: Random input in the simulator
         env:
           FUZZ_SECONDS: ${{ inputs.seconds }}
