@@ -1,0 +1,16 @@
+BFSHOT calib-white 208 208
+BFSHOT calib-black 208 208
+BFSHOT ready-options 208 208
+BFSHOT data 208 208
+BFSHOT data-paused 208 208
+BFSHOT lap 208 208
+BFSHOT data-black 208 208
+BFSHOT stop-menu 208 208
+BFSHOT summary-1 208 208
+BFSHOT summary-menu 208 208
+BFSHOT all-stats-1 208 208
+BFSHOT te-1 208 208
+BFSHOT hr-zones 208 208
+BFSHOT laps 208 208
+BFSHOT settings 208 208
+BFTOUR DONE

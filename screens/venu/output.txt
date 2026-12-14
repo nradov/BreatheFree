@@ -1,0 +1,16 @@
+BFSHOT calib-white 390 390
+BFSHOT calib-black 390 390
+BFSHOT ready-options 390 390
+BFSHOT data 390 390
+BFSHOT data-paused 390 390
+BFSHOT lap 390 390
+BFSHOT data-black 390 390
+BFSHOT stop-menu 390 390
+BFSHOT summary-1 390 390
+BFSHOT summary-menu 390 390
+BFSHOT all-stats-1 390 390
+BFSHOT te-1 390 390
+BFSHOT hr-zones 390 390
+BFSHOT laps 390 390
+BFSHOT settings 390 390
+BFTOUR DONE

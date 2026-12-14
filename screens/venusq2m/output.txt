@@ -1,0 +1,16 @@
+BFSHOT calib-white 320 360
+BFSHOT calib-black 320 360
+BFSHOT ready-options 320 360
+BFSHOT data 320 360
+BFSHOT data-paused 320 360
+BFSHOT lap 320 360
+BFSHOT data-black 320 360
+BFSHOT stop-menu 320 360
+BFSHOT summary-1 320 360
+BFSHOT summary-menu 320 360
+BFSHOT all-stats-1 320 360
+BFSHOT te-1 320 360
+BFSHOT hr-zones 320 360
+BFSHOT laps 320 360
+BFSHOT settings 320 360
+BFTOUR DONE
