@@ -45,10 +45,11 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             var current = getModel().activityType;
             var menu = new WatchUi.Menu2({
                 :title => WatchUi.loadResource(Rez.Strings.SettingActivityType) as String,
-                :focus => current == TYPE_STRENGTH ? 1 : 0
+                :focus => current
             });
             menu.addItem(new WatchUi.MenuItem(activityTypeName(TYPE_BREATHWORK), null, TYPE_BREATHWORK, null));
             menu.addItem(new WatchUi.MenuItem(activityTypeName(TYPE_STRENGTH), null, TYPE_STRENGTH, null));
+            menu.addItem(new WatchUi.MenuItem(activityTypeName(TYPE_MEDITATION), null, TYPE_MEDITATION, null));
             WatchUi.pushView(menu, new ActivityTypeMenuDelegate(item), WatchUi.SLIDE_LEFT);
         } else if (item.getId() == :backgroundColor) {
             var menu = new WatchUi.Menu2({

@@ -25,12 +25,17 @@ enum AppState {
 // Values of the "activityType" setting.
 const TYPE_BREATHWORK = 0;
 const TYPE_STRENGTH = 1;
+const TYPE_MEDITATION = 2;
 
 // FIT sport / sub-sport values. Numeric so they compile with any SDK and run
 // on devices whose API level predates the named constants.
 const FIT_SPORT_TRAINING = 10;
 const FIT_SUB_SPORT_STRENGTH_TRAINING = 20;
 const FIT_SUB_SPORT_BREATHING = 62; // same as the built-in Breathwork activity
+// Meditation: Activity.SPORT_MEDITATION (67), generic sub-sport, as on the
+// watches with a built-in Meditation activity (Venu 3, Lily 2).
+const FIT_SPORT_MEDITATION = 67;
+const FIT_SUB_SPORT_GENERIC = 0;
 
 // Developer field ids; must match resources/fit/fitcontributions.xml.
 // (Ids 1 and 3 held breath counts in earlier versions; don't reuse them.)
@@ -65,17 +70,29 @@ function readActivityType() as Number {
     } catch (e) {
         value = null;
     }
-    return (value != null && value == TYPE_STRENGTH) ? TYPE_STRENGTH : TYPE_BREATHWORK;
+    if (value != null && (value == TYPE_STRENGTH || value == TYPE_MEDITATION)) {
+        return value as Number;
+    }
+    return TYPE_BREATHWORK;
 }
 
-//! Setting label: "Breathwork" or "Strength Training".
+//! Setting label: "Breathwork", "Strength Training" or "Meditation".
 function activityTypeName(type as Number) as String {
-    return WatchUi.loadResource(type == TYPE_STRENGTH ? Rez.Strings.TypeStrength : Rez.Strings.TypeBreathwork) as String;
+    if (type == TYPE_STRENGTH) {
+        return WatchUi.loadResource(Rez.Strings.TypeStrength) as String;
+    } else if (type == TYPE_MEDITATION) {
+        return WatchUi.loadResource(Rez.Strings.TypeMeditation) as String;
+    }
+    return WatchUi.loadResource(Rez.Strings.TypeBreathwork) as String;
 }
 
-//! Activity name, matching the built-in profiles: "Breathwork" or "Strength".
+//! Activity name, matching the built-in profiles: "Breathwork", "Strength"
+//! or "Meditation".
 function activitySessionName(type as Number) as String {
-    return WatchUi.loadResource(type == TYPE_STRENGTH ? Rez.Strings.NameStrength : Rez.Strings.TypeBreathwork) as String;
+    if (type == TYPE_STRENGTH) {
+        return WatchUi.loadResource(Rez.Strings.NameStrength) as String;
+    }
+    return activityTypeName(type);
 }
 
 //! Owns the recording session, sensors and all live metrics.
@@ -414,11 +431,18 @@ class ActivityModel {
             startMoment = Time.now();
             _zones = loadHeartRateZones();
             activityType = readActivityType();
-            var strength = activityType == TYPE_STRENGTH;
+            var sport = FIT_SPORT_TRAINING;
+            var subSport = FIT_SUB_SPORT_BREATHING;
+            if (activityType == TYPE_STRENGTH) {
+                subSport = FIT_SUB_SPORT_STRENGTH_TRAINING;
+            } else if (activityType == TYPE_MEDITATION) {
+                sport = FIT_SPORT_MEDITATION;
+                subSport = FIT_SUB_SPORT_GENERIC;
+            }
             session = ActivityRecording.createSession({
                 :name => activitySessionName(activityType),
-                :sport => FIT_SPORT_TRAINING as Activity.Sport,
-                :subSport => (strength ? FIT_SUB_SPORT_STRENGTH_TRAINING : FIT_SUB_SPORT_BREATHING) as Activity.SubSport
+                :sport => sport as Activity.Sport,
+                :subSport => subSport as Activity.SubSport
             });
             _session = session;
             createFields(session);

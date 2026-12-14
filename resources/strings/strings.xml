@@ -4,6 +4,7 @@
     <!-- Activity types (also used as the activity name in Garmin Connect) -->
     <string id="TypeBreathwork">Breathwork</string>
     <string id="TypeStrength">Strength Training</string>
+    <string id="TypeMeditation">Meditation</string>
     <!-- Activity name, same as the built-in Strength profile -->
     <string id="NameStrength">Strength</string>
 

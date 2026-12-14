@@ -16,7 +16,7 @@ Runs on about 116 Garmin watches (Connect IQ API level 3.3.0 and later, which `r
 - **Start screen** like the built-in profiles: the data screen is already showing, under a black banner across the top that alternates between battery level + heart-rate sensor status (the heart flashes until heart rate is found) and an "▲ Options" hint.
 - **Summary** after Save, like the built-in profiles: three pages switched with UP/DOWN (time, avg heart rate and calories; training effect; respiration: avg, min and max). START slides in a menu from the right: Done, All Stats (scrolling list of totals), Training Effect (overview plus aerobic and anaerobic pages with the benefit), Heart Rate (time in zones), Laps (time and average heart rate per lap; START on a lap opens its summary), Delete. These detail screens use the built-in white style. The activity file is written on Done (or BACK, or leaving the app); Delete asks "Delete activity?" and discards it.
 - **Settings:** press UP (Options) or hold MENU on the start screen — on touch watches without an UP button (Venu, vívoactive), swipe right — or use the Connect IQ phone app.
-  - *Activity Type:* **Breathwork** (default) or **Strength Training**. Use Strength Training for IMT devices such as POWERbreathe.
+  - *Activity Type:* **Breathwork** (default), **Strength Training** or **Meditation**. Use Strength Training for IMT devices such as POWERbreathe.
   - *Background Color:* **Default**, **White** or **Black**, like the built-in setting. Default is white on memory-in-pixel screens and black on AMOLED screens (Venu, epix, Forerunner 265/965…), where white backgrounds cost battery. Menus and summary detail screens follow the display type (white lists on MIP, black on AMOLED).
 - **Instinct watches:** on black-and-white displays the accents (orange lines, green battery, red/green rings, zone colours) use the text colour; the subscreen shows heart rate during the activity and the START check mark on the summary, and other content is kept clear of it.
 - **Garmin Connect data:** a respiration-rate chart, avg respiration rate in the summary, and avg respiration rate per lap in the Laps table. These are FIT developer fields.
@@ -27,6 +27,7 @@ Runs on about 116 Garmin watches (Connect IQ API level 3.3.0 and later, which `r
 |---|---|---|---|
 | Breathwork | Training (10) | Breathing (62) | Breathwork, same as the built-in activity |
 | Strength Training | Training (10) | Strength Training (20) | Strength (activity named "Strength", like the built-in profile) |
+| Meditation | Meditation (67) | Generic (0) | Meditation, the type used by watches with a built-in Meditation activity |
 
 ## Buttons
 
