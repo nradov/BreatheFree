@@ -67,7 +67,32 @@ def display_mask(white, black):
     """The pixels that differ between the two calibration frames: the watch
     display inside the simulator window (round, square or semi-octagonal)."""
     diff = ImageChops.difference(Image.open(white).convert("RGB"), Image.open(black).convert("RGB"))
-    return diff.convert("L").point(lambda v: 255 if v > 60 else 0)
+    mask = diff.convert("L").point(lambda v: 255 if v > 60 else 0)
+    # Keep only the display: the longest run of rows and of columns that
+    # are well filled, dropping small changes elsewhere in the window (the
+    # simulator's status bar, e.g. the memory counter).
+    w, h = mask.size
+    px = mask.load()
+    rows = [sum(1 for x in range(0, w, 2) if px[x, y]) for y in range(h)]
+    cols = [sum(1 for y in range(0, h, 2) if px[x, y]) for x in range(w)]
+
+    def longest_run(counts):
+        limit = max(counts) * 0.02
+        best, start, cur = (0, 0), None, None
+        for i, c in enumerate(counts + [0]):
+            if c > limit and start is None:
+                start = i
+            elif c <= limit and start is not None:
+                if i - start > best[1] - best[0]:
+                    best = (start, i)
+                start = None
+        return best
+
+    y0, y1 = longest_run(rows)
+    x0, x1 = longest_run(cols)
+    keep = Image.new("L", mask.size, 0)
+    keep.paste(255, (x0, y0, x1, y1))
+    return ImageChops.multiply(mask, keep)
 
 
 def screen_image(path, mask, box, w, h):
