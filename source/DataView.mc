@@ -18,13 +18,11 @@ class DataView extends WatchUi.View {
     // Lap number on the lap banner (sampled: 173,173,173).
     const COLOR_LAP_NUMBER = 0xADADAD;
 
-    private var _s as Dictionary<Symbol, String> = {} as Dictionary<Symbol, String>;
+    // Labels, loaded once
+    private var _s as Dictionary<Symbol, String>;
 
     function initialize() {
         View.initialize();
-    }
-
-    function onLayout(dc as Graphics.Dc) as Void {
         _s = {
             :timer => str(Rez.Strings.LabelTimer),
             :resp => str(Rez.Strings.LabelRespRate),
@@ -87,15 +85,12 @@ class DataView extends WatchUi.View {
     private function drawFlash(dc as Graphics.Dc, kind as Number) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var side = Layout.scale(w, 80);
-        var border = Layout.scale(w, 4);
-        if (border < 1) {
-            border = 1;
-        }
-        var left = (w - side) / 2;
-        var top = (h - side) / 2;
         var fg = Theme.dataText();
         if (kind == FLASH_STOP) {
+            var side = Layout.scale(w, 80);
+            var border = Layout.thickness(w, 4);
+            var left = (w - side) / 2;
+            var top = (h - side) / 2;
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left - border, top - border, side + 2 * border, side + 2 * border);
             dc.setColor(Theme.ink(0xFF0000, fg), Graphics.COLOR_TRANSPARENT);

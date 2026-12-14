@@ -64,7 +64,7 @@ class TourRunner {
     private var _names as Array<String> = $.tourSteps();
     private var _laps as LapsView or Null = null;
     private var _pushed as Boolean = false;
-    private var _background as Number = 0;
+    private var _background as Number;  // set in initialize()
 
     function initialize() {
         _background = Theme.readBackground();

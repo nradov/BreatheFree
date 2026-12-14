@@ -47,6 +47,8 @@ jobs:
           agreement-hash: ${{ secrets.CIQ_AGREEMENT_HASH }}
           sdk-version: ${{ env.SDK_VERSION }}
           sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
+      - name: Lint (initial values never read)
+        run: python3 tools/lint_dead_init.py || true
       - name: Build every watch
         run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
       - uses: actions/upload-artifact@v7

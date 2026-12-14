@@ -37,14 +37,13 @@ module Theme {
     }
 
     function readBackground() as Number {
-        var value = null;
         try {
-            value = Application.Properties.getValue("backgroundColor");
+            var value = Application.Properties.getValue("backgroundColor");
+            if (value == BACKGROUND_WHITE || value == BACKGROUND_BLACK) {
+                return value as Number;
+            }
         } catch (e) {
-            value = null;
-        }
-        if (value == BACKGROUND_WHITE || value == BACKGROUND_BLACK) {
-            return value as Number;
+            // Missing or unreadable setting: the default below
         }
         return BACKGROUND_DEFAULT;
     }

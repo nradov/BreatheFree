@@ -64,14 +64,13 @@ const START_RING_MS = 2000;
 const MIN_AVERAGE_S = 0.5;
 
 function readActivityType() as Number {
-    var value = null;
     try {
-        value = Application.Properties.getValue("activityType");
+        var value = Application.Properties.getValue("activityType");
+        if (value == TYPE_STRENGTH || value == TYPE_MEDITATION) {
+            return value as Number;
+        }
     } catch (e) {
-        value = null;
-    }
-    if (value != null && (value == TYPE_STRENGTH || value == TYPE_MEDITATION)) {
-        return value as Number;
+        // Missing or unreadable setting: the default below
     }
     return TYPE_BREATHWORK;
 }
@@ -98,7 +97,7 @@ function activitySessionName(type as Number) as String {
 //! Owns the recording session, sensors and all live metrics.
 class ActivityModel {
     var state as AppState = STATE_READY;
-    var activityType as Number = TYPE_BREATHWORK;
+    var activityType as Number;  // set in initialize()
 
     // Live metrics
     var heartRate as Number or Null = null;
@@ -108,7 +107,7 @@ class ActivityModel {
     var lapStartMs as Number = 0;     // timer time at the start of the current lap
 
     // Lap banner
-    var lapAlertUntil as Number = 0;
+    var lapAlertUntil as Number;  // set in initialize()
     var lapAlertNumber as Number = 0;
     var lapAlertTimeMs as Number = 0;
     var lapAlertTotalMs as Number = 0;
@@ -119,8 +118,8 @@ class ActivityModel {
 
     // Start/stop icon flash
     var flashKind as Number = 0;
-    var flashUntil as Number = 0;
-    var startRingUntil as Number = 0;
+    var flashUntil as Number;  // set in initialize()
+    var startRingUntil as Number;  // set in initialize()
     private var _flashTimer as Timer.Timer or Null = null;
     private var _menuAfterFlash as Boolean = false;
     var pausedIdleSince as Number = 0;
