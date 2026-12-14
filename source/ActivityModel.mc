@@ -230,19 +230,16 @@ class ActivityModel {
     private var _historyReadAt as Number or Null = null;
     const STRESS_HISTORY_MS = 60000;
 
-    //! Newest valid stress history sample from the last hour, or null.
-    //! The newest samples are often empty (the watch can't measure stress
-    //! while you move, and fills in a sample only every few minutes), so
-    //! this looks back past empty ones instead of taking only the newest.
+    //! Newest valid stress history sample, or null. The newest samples are
+    //! often empty (the watch can't measure stress while you move, and
+    //! fills in a sample only every few minutes), so this looks back past
+    //! empty ones instead of taking only the newest.
     private function newestStress() as Number or Null {
-        var it = SensorHistory.getStressHistory({
-            :period => new Time.Duration(3600),
-            :order => SensorHistory.ORDER_NEWEST_FIRST
-        });
+        var it = SensorHistory.getStressHistory({ :order => SensorHistory.ORDER_NEWEST_FIRST });
         if (it == null) {
             return null;
         }
-        for (var i = 0; i < 60; i++) {
+        for (var i = 0; i < 500; i++) {
             var sample = it.next();
             if (sample == null) {
                 return null;
@@ -258,8 +255,9 @@ class ActivityModel {
     }
 
     //! Current stress score, 0-100: ActivityMonitor.Info.stressScore where
-    //! available, otherwise the newest valid stress history sample from the
-    //! last hour (read once a minute). Null when the watch has no value.
+    //! available, otherwise the newest valid stress history sample (read
+    //! once a minute). Always the most recent valid value: an empty reading
+    //! keeps the previous one. Null until the watch has had any value.
     private function watchStressScore() as Number or Null {
         if (ActivityMonitor.Info has :stressScore) {
             var score = ActivityMonitor.getInfo().stressScore;
@@ -272,7 +270,11 @@ class ActivityModel {
             var last = _historyReadAt;
             if (last == null || now - last >= STRESS_HISTORY_MS || now < last) {
                 _historyReadAt = now;
-                _historyStress = newestStress();
+                var newest = newestStress();
+                // Keep the last valid value if nothing newer is valid
+                if (newest != null) {
+                    _historyStress = newest;
+                }
             }
             return _historyStress;
         }
@@ -298,7 +300,11 @@ class ActivityModel {
         if (state == STATE_PAUSED && !stopMenuOpen && now - pausedIdleSince >= STOP_MENU_IDLE_MS) {
             StopMenu.show();
         }
-        stressScore = watchStressScore();
+        // Most recent valid stress value: an empty reading keeps the last one
+        var stress = watchStressScore();
+        if (stress != null) {
+            stressScore = stress;
+        }
         var dt = (now - _lastTickMs) / 1000.0;
         _lastTickMs = now;
         if (dt < 0.0 || dt > 5.0) {

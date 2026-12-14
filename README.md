@@ -75,6 +75,8 @@ Then re-run the workflow from the **Actions** tab.
 
 The workflow runs in parallel jobs: one builds every watch (a single store export, so one compiler run), four run a screenshot tour in the Connect IQ simulator (on a virtual display, one simulator per job) for the 12 watches in `tools/screen_devices.txt`, chosen to cover Connect IQ versions, screen sizes and shapes, display types and button layouts. A test build (`tools/tour.jungle`, or `tools/tour_full.jungle` for the Descent Mk2 and Venu 3S, which get every screen and font measurements) adds `source/Tour.mc`, which normal builds leave out; it steps through the screens with fixed sample values, and `tools/ci_screens.py` saves each one at the watch's native resolution, plus a contact sheet per watch, under `screens/` on the `ci-results` branch. The SDK and device files are cached between runs. Commit message switches (`[skip build]`, `[skip screens]`, `[screens: watch ...]`, `[full]`) are listed at the top of the workflow file.
 
+Random-input ("monkey") testing is a separate workflow, `.github/workflows/fuzz.yml`, run on demand from the **Actions** tab (**Random-input testing > Run workflow**, choosing the watches and seconds per watch). It sends random button presses, taps and swipes through the app (`source/Fuzz.mc`, built with `tools/fuzz.jungle`) and reports crashes and memory use to the run summary and the `fuzz-results` branch.
+
 ## Store screenshots
 
 `art/store_screenshots/` holds screenshots for the Connect IQ store listing, taken from the CI simulator tour (Descent Mk2 and Venu 3S, at their native resolution, with transparent corners outside the round display). To refresh them, take the matching PNGs from `screens/<watch>/` on the `ci-results` branch.

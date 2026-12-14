@@ -11,7 +11,6 @@
 # Commit message switches:
 #   [skip build]          skip building every watch
 #   [skip screens]        skip the screenshot tour
-#   [skip fuzz]           skip the random-input testing
 #   [screens: a b c]      (at the start of a line) tour only these watches
 #   [full]                full tour (every screen + font measurements) on every watch
 name: Build all watches
@@ -93,41 +92,8 @@ jobs:
           path: ci-results
           if-no-files-found: ignore
 
-  fuzz:
-    # Random-input testing (tools/ci_fuzz.py, source/Fuzz.mc)
-    if: ${{ !contains(github.event.head_commit.message, '[skip fuzz]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        watch: [descentmk2, venu3s, fr965, instinct2s, venusq2m]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-ciq
-        with:
-          garmin-username: ${{ secrets.GARMIN_USERNAME }}
-          garmin-password: ${{ secrets.GARMIN_PASSWORD }}
-          agreement-hash: ${{ secrets.CIQ_AGREEMENT_HASH }}
-          sdk-version: ${{ env.SDK_VERSION }}
-          sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
-      - name: Install simulator dependencies
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
-      - name: Random input in the simulator
-        env:
-          FUZZ_SECONDS: ${{ (matrix.watch == 'descentmk2' || matrix.watch == 'venu3s') && '240' || '120' }}
-        run: python3 tools/ci_fuzz.py "$RUNNER_TEMP/key.der" ${{ matrix.watch }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: results-fuzz-${{ matrix.watch }}
-          path: ci-results
-          if-no-files-found: ignore
-
   publish:
-    needs: [build, screens, fuzz]
+    needs: [build, screens]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -149,7 +115,6 @@ jobs:
           fi
           cat build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           cat screens/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-          cat fuzz/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           # One commit replacing the branch each time, so screenshots don't
           # pile up in the repository history.
           git init -q -b ci-results

@@ -1,0 +1,93 @@
+# Random-input ("monkey") testing in the simulator: tools/ci_fuzz.py with
+# source/Fuzz.mc. Not run on every push; start it from the Actions tab
+# (Run workflow). Results: the run summary, the job logs and the
+# fuzz-results branch.
+name: Random-input testing
+
+on:
+  workflow_dispatch:
+    inputs:
+      watches:
+        description: Watches, space-separated
+        default: descentmk2 venu3s fr965 instinct2s venusq2m
+      seconds:
+        description: Seconds per watch
+        default: '180'
+
+permissions:
+  contents: write
+
+env:
+  SDK_VERSION: 9.3.1
+  SDK_MANAGER_VERSION: v0.8.4
+
+jobs:
+  watches:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          WATCHES: ${{ inputs.watches }}
+        run: echo "list=$(python3 -c 'import json,os;print(json.dumps(os.environ["WATCHES"].split()))')" >> "$GITHUB_OUTPUT"
+
+  fuzz:
+    needs: watches
+    # Random-input testing (tools/ci_fuzz.py, source/Fuzz.mc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        watch: ${{ fromJSON(needs.watches.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-ciq
+        with:
+          garmin-username: ${{ secrets.GARMIN_USERNAME }}
+          garmin-password: ${{ secrets.GARMIN_PASSWORD }}
+          agreement-hash: ${{ secrets.CIQ_AGREEMENT_HASH }}
+          sdk-version: ${{ env.SDK_VERSION }}
+          sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
+      - name: Install simulator dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
+      - name: Random input in the simulator
+        env:
+          FUZZ_SECONDS: ${{ inputs.seconds }}
+        run: |
+          set +e
+          python3 tools/ci_fuzz.py "$RUNNER_TEMP/key.der" ${{ matrix.watch }}
+          status=$?
+          cat ci-results/fuzz/*.md
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-fuzz-${{ matrix.watch }}
+          path: ci-results
+          if-no-files-found: ignore
+
+  publish:
+    needs: fuzz
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-fuzz-*
+          path: ci-results
+          merge-multiple: true
+      - name: Publish to the fuzz-results branch
+        run: |
+          [ -d ci-results ] || exit 0
+          cd ci-results
+          cat fuzz/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          git init -q -b fuzz-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Random-input results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fuzz-results
