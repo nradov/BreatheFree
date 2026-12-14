@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-ciq
         with:
           garmin-username: ${{ secrets.GARMIN_USERNAME }}
@@ -47,7 +47,7 @@ jobs:
           sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
       - name: Build every watch
         run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-build
@@ -63,7 +63,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-ciq
         with:
           garmin-username: ${{ secrets.GARMIN_USERNAME }}
@@ -85,7 +85,7 @@ jobs:
           export SCREEN_DEVICES
           case "$COMMIT_MESSAGE" in *"[full]"*) export SCREEN_FULL=1 ;; esac
           python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results-screens-${{ matrix.shard }}
@@ -97,7 +97,7 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: results-*
           path: ci-results
