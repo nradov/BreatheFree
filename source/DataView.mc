@@ -13,6 +13,8 @@ class DataView extends WatchUi.View {
     const COLOR_SEPARATOR = 0xBF6B3D;
     // Battery fill in the start banner (sampled: 0,173,0).
     const COLOR_BATTERY = Graphics.COLOR_DK_GREEN;
+    // Start arrow fill (see drawFlash)
+    const COLOR_START_ARROW = 0x55AA55;
     // Lap number on the lap banner (sampled: 173,173,173).
     const COLOR_LAP_NUMBER = 0xADADAD;
 
@@ -99,14 +101,17 @@ class DataView extends WatchUi.View {
             dc.setColor(Theme.ink(0xFF0000, fg), Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(left, top, side, side);
         } else if (kind == FLASH_START) {
-            var cy = h / 2;
-            var tipX = left + side;
-            // Black outline: the same triangle grown by the border width
+            // Measured from a photo of the built-in start arrow on a 280 px
+            // screen: a right-pointing triangle with its flat side at x 91
+            // (rows 100-191) and its tip at (178, 145.5), a black outline
+            // about 3.5 px wide, filled with a muted green (MIP palette
+            // 0x55AA55; the photo reads about 137,157,122).
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon([[left - border, top - 2 * border], [left - border, top + side + 2 * border],
-                [tipX + 2 * border, cy]]);
-            dc.setColor(Theme.ink(0x00FF00, fg), Graphics.COLOR_TRANSPARENT);
-            dc.fillPolygon([[left, top], [left, top + side], [tipX, cy]]);
+            dc.fillPolygon([[Layout.scale(w, 91), Layout.scale(h, 100)], [Layout.scale(w, 91), Layout.scale(h, 191)],
+                [Layout.scale(w, 178), Layout.scale(h, 145.5)]]);
+            dc.setColor(Theme.ink(COLOR_START_ARROW, fg), Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon([[Layout.scale(w, 94.5), Layout.scale(h, 105.8)], [Layout.scale(w, 94.5), Layout.scale(h, 185.2)],
+                [Layout.scale(w, 170.4), Layout.scale(h, 145.5)]]);
         }
     }
 

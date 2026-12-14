@@ -24,15 +24,12 @@ function startTour() as Void {
 (:tour)
 var tourRunner as TourRunner or Null = null;
 
-(:tour)
-class TourRunner {
-    // Each step is shown on one tick and announced on the next, so the
-    // simulator has a full second to draw it.
-    const TICK_MS = 1000;
-
-    private var _timer as Timer.Timer;
-    private var _tick as Number = 0;
-    private var _names as Array<String> = [
+// Two tours: the full one (every screen plus font measurement frames for
+// fonts.csv, built with tools/tour_full.jungle, used for the Descent Mk2)
+// and a shorter one for the other watches (tools/tour.jungle).
+(:tour, :tourfull)
+function tourSteps() as Array<String> {
+    return [
         "calib-white", "calib-black",
         "font-0", "font-1", "font-2", "font-3", "font-4",
         "font-5", "font-6", "font-7", "font-8",
@@ -44,6 +41,27 @@ class TourRunner {
         "all-stats-1", "all-stats-2", "te-1", "te-2", "hr-zones",
         "laps", "lap-summary", "settings"
     ] as Array<String>;
+}
+
+(:tour, :tourquick)
+function tourSteps() as Array<String> {
+    return [
+        "calib-white", "calib-black",
+        "ready-options", "data", "data-paused", "lap", "data-black",
+        "stop-menu", "summary-1", "summary-menu", "all-stats-1",
+        "te-1", "hr-zones", "laps", "settings"
+    ] as Array<String>;
+}
+
+(:tour)
+class TourRunner {
+    // Each step is shown on one tick and announced on the next, so the
+    // simulator has half a second to draw it.
+    const TICK_MS = 500;
+
+    private var _timer as Timer.Timer;
+    private var _tick as Number = 0;
+    private var _names as Array<String> = $.tourSteps();
     private var _laps as LapsView or Null = null;
     private var _pushed as Boolean = false;
     private var _background as Number = 0;
@@ -111,7 +129,7 @@ class TourRunner {
         } else if (name.find("font-") == 0) {
             // Font measurement frames: digits in one font, with the
             // metrics the watch reports for it
-            var font = $.TOUR_FONTS[step - 2];  // steps 2-10
+            var font = $.TOUR_FONTS[step - 2];  // full tour: steps 2-10
             System.println("BFFONT " + name + " " + Graphics.getFontHeight(font) + " "
                 + Graphics.getFontAscent(font) + " " + Graphics.getFontDescent(font));
             switchTo(new FontView(font), none);

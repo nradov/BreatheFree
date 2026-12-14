@@ -1,4 +1,4 @@
 # Added after monkey.jungle by tools/ci_screens.py:
 #   monkeyc -f "monkey.jungle;tools/tour.jungle" ...
-# Builds the screenshot tour (source/Tour.mc) in place of its stub.
-base.excludeAnnotations = notour
+# Builds the short screenshot tour (source/Tour.mc) in place of its stub.
+base.excludeAnnotations = notour;tourfull

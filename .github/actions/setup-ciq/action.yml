@@ -1,0 +1,73 @@
+name: Set up the Connect IQ SDK
+description: >
+  Installs connect-iq-sdk-manager, restores the SDK, device files and fonts
+  from the cache (downloading only what is missing) and puts the SDK's bin
+  folder on PATH. Writes a throwaway signing key to $RUNNER_TEMP/key.der.
+inputs:
+  garmin-username:
+    required: true
+  garmin-password:
+    required: true
+  agreement-hash:
+    required: true
+  sdk-version:
+    required: true
+  sdk-manager-version:
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    - name: Install connect-iq-sdk-manager
+      shell: bash
+      env:
+        SDK_MANAGER_VERSION: ${{ inputs.sdk-manager-version }}
+      run: |
+        mkdir -p "$HOME/bin"
+        curl -sSfL "https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/$SDK_MANAGER_VERSION/install.sh" \
+          | sh -s -- -b "$HOME/bin" "$SDK_MANAGER_VERSION"
+        echo "$HOME/bin" >> "$GITHUB_PATH"
+
+    - name: Restore SDK, devices and fonts
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.Garmin
+        key: ciq-v2-${{ inputs.sdk-version }}-${{ hashFiles('manifest.xml') }}
+
+    - name: Download what is missing
+      shell: bash
+      env:
+        GARMIN_USERNAME: ${{ inputs.garmin-username }}
+        GARMIN_PASSWORD: ${{ inputs.garmin-password }}
+        CIQ_AGREEMENT_HASH: ${{ inputs.agreement-hash }}
+        SDK_VERSION: ${{ inputs.sdk-version }}
+        CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+      run: |
+        connect-iq-sdk-manager agreement accept --agreement-hash="$CIQ_AGREEMENT_HASH"
+        if [ "$CACHE_HIT" != "true" ]; then
+          connect-iq-sdk-manager login
+          connect-iq-sdk-manager sdk set "$SDK_VERSION"
+          connect-iq-sdk-manager device download --manifest=manifest.xml --include-fonts
+        else
+          connect-iq-sdk-manager sdk set "$SDK_VERSION" || true
+        fi
+        echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
+
+    - name: Save to the cache
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.Garmin
+        key: ciq-v2-${{ inputs.sdk-version }}-${{ hashFiles('manifest.xml') }}
+
+    - name: Throwaway signing key
+      shell: bash
+      run: |
+        openssl genrsa -out "$RUNNER_TEMP/key.pem" 4096 2>/dev/null
+        openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" \
+          -out "$RUNNER_TEMP/key.der" -nocrypt

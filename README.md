@@ -73,7 +73,7 @@ One-time setup (repository **Settings > Secrets and variables > Actions > New re
 
 Then re-run the workflow from the **Actions** tab.
 
-The same workflow then runs a screenshot tour in the Connect IQ simulator (on a virtual display) for the watches in `tools/screen_devices.txt`: a test build (`tools/tour.jungle` adds `source/Tour.mc`, which normal builds leave out) steps through every screen with fixed sample values, and `tools/ci_screens.py` saves each screen at the watch's native resolution, plus a contact sheet per watch, under `screens/` on the `ci-results` branch.
+The workflow runs in parallel jobs: one builds every watch (a single store export, so one compiler run), three run a screenshot tour in the Connect IQ simulator (on a virtual display, one simulator per job) for the 11 watches in `tools/screen_devices.txt`, chosen to cover Connect IQ versions, screen sizes and shapes, display types and button layouts. A test build (`tools/tour.jungle`, or `tools/tour_full.jungle` for the Descent Mk2, which also gets every screen and font measurements) adds `source/Tour.mc`, which normal builds leave out; it steps through the screens with fixed sample values, and `tools/ci_screens.py` saves each one at the watch's native resolution, plus a contact sheet per watch, under `screens/` on the `ci-results` branch. The SDK and device files are cached between runs. Commit message switches (`[skip build]`, `[skip screens]`, `[screens: watch ...]`, `[full]`) are listed at the top of the workflow file.
 
 ## Project layout
 

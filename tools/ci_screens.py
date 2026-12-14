@@ -80,7 +80,48 @@ def screen_image(path, mask, box, w, h):
     return img
 
 
-def run_device(device, key, sdk_bin):
+# Watches that get the full tour (every screen plus font measurements,
+# fonts.csv); all of them with "[full]" in the commit message
+# (SCREEN_FULL=1). The others get the short tour.
+FULL_DEVICES = {"descentmk2"}
+
+
+class Simulator:
+    """One simulator for all watches; restarted only when it stops working."""
+
+    def __init__(self, sdk_bin, log_dir):
+        self.sdk_bin = sdk_bin
+        self.log_dir = log_dir
+        self.proc = None
+        self.starts = 0
+
+    def ensure(self):
+        if self.proc is None or self.proc.poll() is not None:
+            self.starts += 1
+            self.proc = start_simulator(self.sdk_bin, self.log_dir / f"simulator-{self.starts}.txt")
+
+    def restart(self):
+        if self.proc is not None:
+            stop_simulator(self.proc)
+        self.proc = None
+        self.ensure()
+
+    def stop(self):
+        if self.proc is not None:
+            stop_simulator(self.proc)
+        self.proc = None
+
+
+def run_device(device, key, sim):
+    status, saved = run_device_once(device, key, sim)
+    if status != "ok" and not saved:
+        sim.restart()
+        status, saved = run_device_once(device, key, sim)
+        status += " (after restarting the simulator)"
+    return status, saved
+
+
+def run_device_once(device, key, sim):
     dev_out = OUT / device
     raw = dev_out / "raw"
     shutil.rmtree(dev_out, ignore_errors=True)
@@ -88,13 +129,15 @@ def run_device(device, key, sdk_bin):
     prg = Path("bin/tour") / device / "BreatheFree.prg"
     prg.parent.mkdir(parents=True, exist_ok=True)
 
-    build = subprocess.run(["monkeyc", "-f", "monkey.jungle;tools/tour.jungle", "-d", device,
+    full = device in FULL_DEVICES or os.environ.get("SCREEN_FULL") == "1"
+    jungle = "monkey.jungle;tools/tour_full.jungle" if full else "monkey.jungle;tools/tour.jungle"
+    build = subprocess.run(["monkeyc", "-f", jungle, "-d", device,
                             "-o", str(prg), "-y", key, "-w"], capture_output=True, text=True)
     (dev_out / "build.txt").write_text(build.stdout + build.stderr)
     if build.returncode != 0:
         return "build failed", []
 
-    sim = start_simulator(sdk_bin, dev_out / "simulator.txt")
+    sim.ensure()
     shots = []  # (name, w, h, raw path)
     output = []
     status = "timeout"
@@ -136,7 +179,6 @@ def run_device(device, key, sdk_bin):
     finally:
         if status != "ok":
             capture(dev_out / "last-screen.png")
-        stop_simulator(sim)
     (dev_out / "output.txt").write_text("\n".join(output) + "\n")
 
     names = [s[0] for s in shots]
@@ -203,24 +245,37 @@ def contact_sheet(device, paths, target, cols=6, cell=200):
 def main():
     key = sys.argv[1]
     sdk_bin = Path(shutil.which("monkeyc")).resolve().parent
-    devices = [l.strip() for l in Path("tools/screen_devices.txt").read_text().splitlines()
-               if l.strip() and not l.startswith("#")]
+    # tools/screen_devices.txt: "<watch> <shard> # comment"
+    shard = os.environ.get("SCREEN_SHARD", "")
+    devices = []
+    for line in Path("tools/screen_devices.txt").read_text().splitlines():
+        parts = line.split("#")[0].split()
+        if parts and (not shard or (len(parts) > 1 and parts[1] == shard)):
+            devices.append(parts[0])
     if os.environ.get("SCREEN_DEVICES"):
-        devices = os.environ["SCREEN_DEVICES"].split()
+        # Watches named in the commit message: all in the first shard
+        devices = os.environ["SCREEN_DEVICES"].split() if shard in ("", "1") else []
+    if not devices:
+        print("No watches for this shard")
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", "1600x1200x24"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
     results = []
+    sim = Simulator(sdk_bin, OUT)
     try:
         for d in devices:
             log(f"== {d}")
-            status, saved = run_device(d, key, sdk_bin)
-            log(f"   {status}, {len(saved)} screens")
+            started = time.time()
+            status, saved = run_device(d, key, sim)
+            log(f"   {status}, {len(saved)} screens, {time.time() - started:.0f} s")
             results.append((d, status, len(saved)))
     finally:
+        sim.stop()
         xvfb.terminate()
-    with open(OUT / "SUMMARY.md", "w") as f:
+    summary = OUT / os.environ.get("SUMMARY_NAME", "SUMMARY.md")
+    with open(summary, "w") as f:
         f.write("# Screenshot tour\n\n")
         f.write(f"Commit: {os.environ.get('GITHUB_SHA', 'local')}\n\n")
         f.write("| Watch | Result | Screens |\n|---|---|---|\n")
@@ -231,7 +286,7 @@ def main():
             csv = OUT / d / "fonts.csv"
             if csv.exists():
                 f.write(f"### {d}\n```\n{csv.read_text()}```\n")
-    print((OUT / "SUMMARY.md").read_text())
+    print(summary.read_text())
 
 
 if __name__ == "__main__":

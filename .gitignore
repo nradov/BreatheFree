@@ -5,3 +5,4 @@ bin/
 *.pem
 .vscode/
 ci-results/
+__pycache__/

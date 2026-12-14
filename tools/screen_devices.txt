@@ -1,21 +1,19 @@
-# Watches the CI screenshot tour runs on (tools/ci_screens.py): one per
-# screen size, display type and input style.
-descentmk2
-descentmk2s
-fenix5splus
-fr945
-fr55
-fr245
-fr265
-fr965
-epix2pro51mm
-fenix847mm
-venu
-venu3
-venusq2m
-vivoactive4s
-vivoactive5
-instinct2
-instinct2s
-instinct3solar45mm
-instincte40mm
+# Watches for the CI screenshot tour (tools/ci_screens.py) and the parallel
+# job ("shard") each runs in. Chosen to cover Connect IQ 3.3 to 5.x, screen
+# sizes 156-454 px, round / rectangular / semi-octagonal screens,
+# memory-in-pixel (colour and black-and-white) and AMOLED displays,
+# 5-button, button + touch and touch-first (no UP button) input, and the
+# Instinct subscreen. The Descent Mk2 also measures every font.
+#
+# watch               shard  why
+descentmk2            1      # 280 MIP, 5 buttons, CIQ 3.4: the main target, full tour + font measurements
+fr55                  1      # 208 MIP, smallest round, fonts with big size gaps
+instinct2s            1      # 163x156 semi-octagon, black-and-white, subscreen, CIQ 3.4
+venusq2m              1      # 320x360 rectangular AMOLED, touch-first
+fenix5splus           2      # 240 MIP, CIQ 3.3, unpadded number fonts
+venu                  2      # 390 AMOLED, touch-first, CIQ 3.3
+fr965                 2      # 454 AMOLED, 5 buttons + touch, CIQ 5
+instinct3solar45mm    2      # 176 semi-octagon, black-and-white, subscreen, CIQ 5
+vivoactive4s          3      # 218 MIP, touch + 2 buttons, CIQ 3.3
+venu3                 3      # 454 AMOLED, touch-first (swipe for Options), CIQ 5
+fenix847mm            3      # 454 AMOLED, newest font set

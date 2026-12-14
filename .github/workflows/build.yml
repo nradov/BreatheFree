@@ -1,14 +1,18 @@
-# Builds BreatheFree for every watch in manifest.xml on each push to main
-# and publishes the logs and a summary to the ci-results branch.
+# Builds BreatheFree for every watch in manifest.xml and runs the
+# screenshot tour in the simulator, in parallel jobs, on each push to main.
+# The results go to the ci-results branch and the run summary.
 #
 # Needs three repository secrets (Settings > Secrets and variables >
 # Actions):
 #   GARMIN_USERNAME, GARMIN_PASSWORD  a Garmin account for downloading the
 #                                     Connect IQ SDK and device files
-#   CIQ_AGREEMENT_HASH                the hash printed by
-#                                     `connect-iq-sdk-manager agreement view`
-#                                     after you have read the SDK license
-#                                     agreement (see README)
+#   CIQ_AGREEMENT_HASH                the SDK license agreement hash (README)
+#
+# Commit message switches:
+#   [skip build]          skip building every watch
+#   [skip screens]        skip the screenshot tour
+#   [screens: a b c]      (at the start of a line) tour only these watches
+#   [full]                full tour (every screen + font measurements) on every watch
 name: Build all watches
 
 on:
@@ -29,102 +33,96 @@ env:
 
 jobs:
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[skip build]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-
-      - name: Check secrets
-        env:
-          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
-          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
-          CIQ_AGREEMENT_HASH: ${{ secrets.CIQ_AGREEMENT_HASH }}
-        run: |
-          missing=""
-          [ -n "$GARMIN_USERNAME" ] || missing="$missing GARMIN_USERNAME"
-          [ -n "$GARMIN_PASSWORD" ] || missing="$missing GARMIN_PASSWORD"
-          [ -n "$CIQ_AGREEMENT_HASH" ] || missing="$missing CIQ_AGREEMENT_HASH"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secrets:$missing"
-            exit 1
-          fi
-
-      - uses: actions/setup-java@v5
+      - uses: ./.github/actions/setup-ciq
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install connect-iq-sdk-manager
-        run: |
-          mkdir -p "$HOME/bin"
-          curl -sSfL "https://raw.githubusercontent.com/lindell/connect-iq-sdk-manager-cli/$SDK_MANAGER_VERSION/install.sh" \
-            | sh -s -- -b "$HOME/bin" "$SDK_MANAGER_VERSION"
-          echo "$HOME/bin" >> "$GITHUB_PATH"
-
-      - name: Cache SDK and device files
-        uses: actions/cache@v4
-        with:
-          path: ~/.Garmin
-          key: ciq-${{ env.SDK_VERSION }}-${{ hashFiles('manifest.xml') }}
-          restore-keys: ciq-${{ env.SDK_VERSION }}-
-
-      - name: Download SDK and device files
-        id: sdk
-        env:
-          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
-          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
-          CIQ_AGREEMENT_HASH: ${{ secrets.CIQ_AGREEMENT_HASH }}
-        run: |
-          connect-iq-sdk-manager agreement accept --agreement-hash="$CIQ_AGREEMENT_HASH"
-          connect-iq-sdk-manager login
-          connect-iq-sdk-manager sdk set "$SDK_VERSION"
-          connect-iq-sdk-manager device download --manifest=manifest.xml --include-fonts
-          echo "$(connect-iq-sdk-manager sdk current-path --bin)" >> "$GITHUB_PATH"
-
-      - name: Throwaway signing key
-        run: |
-          openssl genrsa -out "$RUNNER_TEMP/key.pem" 4096
-          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/key.pem" \
-            -out "$RUNNER_TEMP/key.der" -nocrypt
-
+          garmin-username: ${{ secrets.GARMIN_USERNAME }}
+          garmin-password: ${{ secrets.GARMIN_PASSWORD }}
+          agreement-hash: ${{ secrets.CIQ_AGREEMENT_HASH }}
+          sdk-version: ${{ env.SDK_VERSION }}
+          sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
       - name: Build every watch
-        # "[skip build]" in the commit message skips this (for iterating on
-        # the screenshot tour)
-        if: ${{ !contains(github.event.head_commit.message, '[skip build]') }}
         run: tools/ci_build_all.sh "$RUNNER_TEMP/key.der"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-build
+          path: ci-results
+          if-no-files-found: ignore
 
+  screens:
+    if: ${{ !contains(github.event.head_commit.message, '[skip screens]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-ciq
+        with:
+          garmin-username: ${{ secrets.GARMIN_USERNAME }}
+          garmin-password: ${{ secrets.GARMIN_PASSWORD }}
+          agreement-hash: ${{ secrets.CIQ_AGREEMENT_HASH }}
+          sdk-version: ${{ env.SDK_VERSION }}
+          sdk-manager-version: ${{ env.SDK_MANAGER_VERSION }}
       - name: Install simulator dependencies
-        if: always() && steps.sdk.outcome == 'success'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
-          ldd "$(dirname "$(which monkeyc)")/simulator" | grep "not found" || true
-
+          sudo apt-get install -y -q --no-install-recommends xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
       - name: Screenshot tour in the simulator
-        if: always() && steps.sdk.outcome == 'success'
         env:
-          # A commit message line starting "[screens: a b c]" limits the tour
-          # to those watches
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          SCREEN_SHARD: ${{ matrix.shard }}
+          SUMMARY_NAME: SUMMARY-${{ matrix.shard }}.md
         run: |
           SCREEN_DEVICES=$(printf '%s\n' "$COMMIT_MESSAGE" | sed -n 's/^\[screens: *\([^]]*\)\].*/\1/p' | head -1)
           export SCREEN_DEVICES
+          case "$COMMIT_MESSAGE" in *"[full]"*) export SCREEN_FULL=1 ;; esac
           python3 tools/ci_screens.py "$RUNNER_TEMP/key.der"
-
-      - name: Publish results to the ci-results branch
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: results-screens-${{ matrix.shard }}
+          path: ci-results
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build, screens]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: ci-results
+          merge-multiple: true
+      - name: Publish results to the ci-results branch
         run: |
           [ -d ci-results ] || exit 0
-          cat ci-results/build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-          cat ci-results/screens/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cd ci-results
+          if ls screens/SUMMARY-*.md >/dev/null 2>&1; then
+            { echo "# Screenshot tour"; echo; echo "Commit: $GITHUB_SHA"; echo
+              echo "| Watch | Result | Screens |"; echo "|---|---|---|"
+              cat screens/SUMMARY-*.md | grep '^| \['
+              echo; cat screens/SUMMARY-*.md | sed -n '/^## Fonts/,$p'; } > screens/SUMMARY.md
+            rm -f screens/SUMMARY-*.md
+          fi
+          cat build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          cat screens/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           # One commit replacing the branch each time, so screenshots don't
           # pile up in the repository history.
-          tmp=$(mktemp -d)
-          cp -r ci-results/. "$tmp/"
-          cd "$tmp"
           git init -q -b ci-results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "CI results for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
+      - name: Fail if a build failed
+        if: needs.build.result == 'failure'
+        run: exit 1
