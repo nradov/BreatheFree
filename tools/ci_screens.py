@@ -108,7 +108,7 @@ def screen_image(path, mask, box, w, h):
 # Watches that get the full tour (every screen plus font measurements,
 # fonts.csv); all of them with "[full]" in the commit message
 # (SCREEN_FULL=1). The others get the short tour.
-FULL_DEVICES = {"descentmk2"}
+FULL_DEVICES = {"descentmk2", "venu3s"}
 
 
 class Simulator:

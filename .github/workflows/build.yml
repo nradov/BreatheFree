@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-ciq
@@ -101,7 +101,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        watch: [descentmk2, venu3, fr965, instinct2s, venusq2m]
+        watch: [descentmk2, venu3s, fr965, instinct2s, venusq2m]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-ciq
@@ -117,7 +117,7 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends xvfb imagemagick libwebkit2gtk-4.1-0 libusb-1.0-0 python3-pil
       - name: Random input in the simulator
         env:
-          FUZZ_SECONDS: ${{ matrix.watch == 'descentmk2' && '240' || '120' }}
+          FUZZ_SECONDS: ${{ (matrix.watch == 'descentmk2' || matrix.watch == 'venu3s') && '240' || '120' }}
         run: python3 tools/ci_fuzz.py "$RUNNER_TEMP/key.der" ${{ matrix.watch }}
       - uses: actions/upload-artifact@v7
         if: always()

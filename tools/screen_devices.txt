@@ -3,7 +3,8 @@
 # sizes 156-454 px, round / rectangular / semi-octagonal screens,
 # memory-in-pixel (colour and black-and-white) and AMOLED displays,
 # 5-button, button + touch and touch-first (no UP button) input, and the
-# Instinct subscreen. The Descent Mk2 also measures every font.
+# Instinct subscreen. The Descent Mk2 and Venu 3S get the full tour (every
+# screen, plus font measurements).
 #
 # watch               shard  why
 descentmk2            1      # 280 MIP, 5 buttons, CIQ 3.4: the main target, full tour + font measurements
@@ -16,4 +17,5 @@ fr965                 2      # 454 AMOLED, 5 buttons + touch, CIQ 5
 instinct3solar45mm    2      # 176 semi-octagon, black-and-white, subscreen, CIQ 5
 vivoactive4s          3      # 218 MIP, touch + 2 buttons, CIQ 3.3
 venu3                 3      # 454 AMOLED, touch-first (swipe for Options), CIQ 5
+venu3s                4      # 390 AMOLED, touch-first, CIQ 5: second main target, full tour + font measurements
 fenix847mm            3      # 454 AMOLED, newest font set
