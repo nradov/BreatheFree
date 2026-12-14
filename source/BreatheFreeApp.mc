@@ -16,6 +16,7 @@ class BreatheFreeApp extends Application.AppBase {
         model = m;
         m.startSensors();
         startTour();  // screenshot tour, CI test builds only (source/Tour.mc)
+        startFuzz();  // random-input testing, CI test builds only (source/Fuzz.mc)
     }
 
     function onStop(state as Dictionary or Null) as Void {

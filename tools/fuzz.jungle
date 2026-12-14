@@ -1,0 +1,3 @@
+# Added after monkey.jungle by tools/ci_fuzz.py: builds the random-input
+# tester (source/Fuzz.mc) in place of its stub, without the tour.
+base.excludeAnnotations = tour;nofuzz
