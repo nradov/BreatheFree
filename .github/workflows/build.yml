@@ -114,7 +114,8 @@ jobs:
             { echo "# Screenshot tour"; echo; echo "Commit: $GITHUB_SHA"; echo
               echo "| Watch | Result | Screens |"; echo "|---|---|---|"
               cat screens/SUMMARY-*.md | grep '^| \['
-              echo; cat screens/SUMMARY-*.md | sed -n '/^## Fonts/,$p'; } > screens/SUMMARY.md
+              echo; echo "## Fonts (font, height, ascent, descent, measured digit px, ink center offset, width)"
+              for f in screens/SUMMARY-*.md; do sed -n '/^## Fonts/,$p' "$f" | tail -n +2; done; } > screens/SUMMARY.md
             rm -f screens/SUMMARY-*.md
           fi
           cat build/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
