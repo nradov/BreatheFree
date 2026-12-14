@@ -72,15 +72,12 @@ class FuzzRunner {
     }
 
     //! One random input; returns its name for the log.
-    private function event(view as WatchUi.View or Null, delegate as WatchUi.InputDelegate or Null) as String {
+    private function event(view as WatchUi.View or Null, delegate as WatchUi.InputDelegates or Null) as String {
         if (delegate == null) {
             return "none";
         }
         if (delegate instanceof WatchUi.Menu2InputDelegate) {
             return menu2Event(view, delegate as WatchUi.Menu2InputDelegate);
-        }
-        if (!(delegate instanceof WatchUi.BehaviorDelegate)) {
-            return "none";
         }
         var d = delegate as WatchUi.BehaviorDelegate;
         var r = rand(100);
@@ -125,7 +122,7 @@ class FuzzRunner {
             var x = rand(s.screenWidth);
             var y = rand(s.screenHeight);
             if (!d.onSelect()) {
-                d.onTap(new WatchUi.ClickEvent([x, y] as Array<Number>, WatchUi.CLICK_TYPE_TAP));
+                d.onTap(new WatchUi.ClickEvent(x, y, WatchUi.CLICK_TYPE_TAP));
             }
             return "tap " + x + "," + y;
         } else {
