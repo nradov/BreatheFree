@@ -81,6 +81,11 @@ class FuzzRunner {
         }
         var d = delegate as WatchUi.BehaviorDelegate;
         var r = rand(100);
+        // Before the start BACK leaves the app; do that rarely, so runs
+        // get deeper (recording, stop menu, summary, detail screens)
+        if (r >= 25 && r < 40 && getModel().state == STATE_READY && rand(5) != 0) {
+            r = 0;
+        }
         if (r < 25) {
             // START: onSelect, then the key
             if (!d.onSelect()) {
